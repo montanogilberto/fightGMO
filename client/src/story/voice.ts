@@ -6,6 +6,9 @@ import type { Line } from './index';
 const FILES = import.meta.glob<string>('../assets/voices/*/*.{mp3,m4a,wav}', { eager: true, query: '?url', import: 'default' });
 const RECORDED = new Map(Object.entries(FILES).map(([path, url]) => [path.split('/').slice(-2).join('/').replace(/\.\w+$/, ''), url]));
 
+/** Brings a recording before its turn, so it starts without a wait. */
+export function preload(key: string, lang: Lang): void { const url = RECORDED.get(`${lang}/${key}`); if (url) void fetch(url).catch(() => undefined); }
+
 /** Seconds to read a line, for when it cannot be heard. */
 export const readingTime = (text: string): number => Math.max(2.2, 1.1 + text.length / 16);
 

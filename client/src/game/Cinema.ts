@@ -1,4 +1,5 @@
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, type Material } from 'three';
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, type Material } from 'three';
+import earth from '../assets/earth.jpg';
 import type { Role, Shot } from '../story/shots';
 import { KNEEL, STANCE, g, mix, t, type Hand, type Pose } from './pose';
 import { Rig } from './rig';
@@ -17,18 +18,6 @@ const GESTURES: readonly Arms[] = [
   { hL: t(0.34, 0.24, -0.1), hR: t(0.3, 0.12, 0.12), lean: -0.04 }, // counting with the hands
 ];
 const RADIO: Hand = t(0.14, 0.22, -0.13, [0.3, -1, -0.8]);
-
-/** Smooth noise from 0 to 1. */
-function noise(x: number, y: number, z: number): number {
-  const [i, j, k] = [Math.floor(x), Math.floor(y), Math.floor(z)];
-  const s = (v: number) => v * v * (3 - 2 * v);
-  const [u, v, w] = [s(x - i), s(y - j), s(z - k)];
-  const at = (a: number, b: number, c: number) => { const n = Math.sin((i + a) * 127.1 + (j + b) * 311.7 + (k + c) * 74.7) * 43758.5453; return n - Math.floor(n); };
-  const row = (b: number, c: number) => at(0, b, c) + (at(1, b, c) - at(0, b, c)) * u;
-  const [near, far] = [0, 1].map((c) => row(0, c) + (row(1, c) - row(0, c)) * v) as [number, number];
-  return near + (far - near) * w;
-}
-const fbm = (x: number, y: number, z: number): number => [0.5, 0.25, 0.125, 0.0625, 0.0625].reduce((sum, a, i) => sum + a * noise(x * 2 ** i, y * 2 ** i, z * 2 ** i), 0);
 
 interface Place { x: number; z: number; from: number }
 const PLACES: Record<Role, Place> = { hero: { x: -0.8, z: 0, from: -3.6 }, cousin: { x: 0.8, z: 0, from: 4.4 }, echo: { x: 1.05, z: 0, from: 2.6 } };
@@ -199,22 +188,7 @@ class Space {
 
     const paint = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const x = new CanvasTexture(c); x.colorSpace = SRGBColorSpace; return x; };
     const blots = (c: CanvasRenderingContext2D, n: number, size: number, color: () => string) => { for (let i = 0; i < n; i++) { c.fillStyle = color(); c.beginPath(); c.ellipse(rnd() * 1024, rnd() * 512, size * (0.3 + rnd()), size * (0.2 + rnd() * 0.5), rnd() * 3, 0, 7); c.fill(); } };
-    // Continents and clouds: smooth noise on the sphere itself, so there is no seam.
-    const world = paint(768, 384, (c) => {
-      const img = c.createImageData(768, 384);
-      const tone = new Color();
-      for (let y = 0, i = 0; y < 384; y++) for (let x = 0; x < 768; x++, i += 4) {
-        const [v, u] = [(y / 384) * Math.PI, (x / 768) * Math.PI * 2];
-        const [px, py, pz] = [Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u)];
-        const land = fbm(px * 1.7 + 5, py * 1.7, pz * 1.7) - 0.5;
-        const dry = fbm(px * 3 + 40, py * 3, pz * 3);
-        if (land > 0.025) tone.setRGB(0.2 + dry * 0.42, 0.33 + dry * 0.16, 0.14 + dry * 0.12); else tone.setRGB(0.02, 0.14 + Math.max(0, 0.1 + land) * 1.6, 0.34 + Math.max(0, 0.1 + land) * 2);
-        const cloud = Math.max(0, fbm(px * 2.6 + 90, py * 5.2, pz * 2.6) - 0.5) * 4.2 + Math.max(0, Math.abs(py) - 0.88) * 9;
-        tone.lerp(WHITE, Math.min(0.92, cloud));
-        img.data.set([tone.r * 255, tone.g * 255, tone.b * 255, 255], i);
-      }
-      c.putImageData(img, 0, 0);
-    });
+    const world = new TextureLoader().load(earth); world.colorSpace = SRGBColorSpace;
     this.earth.add(new Mesh(new SphereGeometry(5, 64, 40), new MeshStandardMaterial({ map: world, roughness: 0.8 })));
     // The air: brightest at the edge of the planet, gone a little further out.
     this.earth.add(new Mesh(new SphereGeometry(5.75, 64, 40), new ShaderMaterial({

@@ -5,7 +5,7 @@ import { ROSTER } from '../game/roster';
 import { useT } from '../i18n/useT';
 import { lineOf, type Chapter, type HeroId, type Scene } from '../story';
 import { shotsOf, type Shot } from '../story/shots';
-import { readingTime, speak, warmVoices } from '../story/voice';
+import { preload, readingTime, speak, warmVoices } from '../story/voice';
 import { settings, updateSettings } from '../utils/settings';
 import { useStore } from '../utils/store';
 import './SceneView.css';
@@ -50,7 +50,9 @@ export function SceneView({ scenes, hero, chapter, number, act, film, talk, onDo
     if (hidden) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const then = (s: number) => { timer = setTimeout(() => go.current(), s * 1000); };
-    const stop = speak(`${hero}-${number}-${act}-${at.scene + 1}-${at.line + 1}`, line, lang, {
+    const key = (s: number, l: number) => `${hero}-${number}-${act}-${s + 1}-${l + 1}`;
+    if (at.line + 1 < scene.lines.length) preload(key(at.scene, at.line + 1), lang); else preload(key(at.scene + 1, 0), lang);
+    const stop = speak(key(at.scene, at.line), line, lang, {
       onStart: () => { setSilent(false); talk(true); },
       onEnd: () => { talk(false); then(PAUSE); },
       onSilent: () => { setSilent(true); talk(true); then(readingTime(line.text)); },

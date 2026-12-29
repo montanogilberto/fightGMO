@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { RULES, cloneFight, matchWinner, newFight, setTerms, step } from '@fgmo/shared';
 import { expect, test } from 'vitest';
 import { CHAPTERS, HEROES, STORY, lineOf, type ChapterText } from '../src/story/index.ts';
@@ -58,4 +59,13 @@ test.each(everyScene)('$hero $i $act: each line is filmed with whoever says it o
     expect(shot.speaker === 'echo').toBe(l.echo || l.who === 'nebula');
     if (shot.speaker === 'echo') expect(shot.state).not.toBe('gone');
   }));
+});
+
+test('every Spanish line has a recording that says the same (otherwise run tools/story-voices)', () => {
+  const folder = new URL('../src/assets/voices/es/', import.meta.url);
+  const recorded = JSON.parse(readFileSync(new URL('lines.json', folder), 'utf8')) as Record<string, string>;
+  const wanted = Object.fromEntries(everyScene.flatMap(({ hero, i, act }) => STORY.es[hero][i]![act].flatMap((s, at) => s.lines.map((l, n) => [`${hero}-${i + 1}-${act}-${at + 1}-${n + 1}`, lineOf(l).text]))));
+  expect(recorded).toEqual(wanted);
+  const files = readdirSync(folder).map((f) => f.replace(/\.\w+$/, ''));
+  expect(Object.keys(wanted).filter((id) => !files.includes(id))).toEqual([]);
 });
