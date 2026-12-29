@@ -1,0 +1,11 @@
+.voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.voice ion-button { margin: 0; min-height: 44px; }
+.voice-end ion-icon { transform: rotate(135deg); }
+.voice-hint { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 180px; font-size: 14px; color: var(--app-muted); }
+.voice-mark { flex: none; vertical-align: -2px; font-size: 16px; color: var(--app-muted); }
+.voice-mark[data-voice='on'] { color: var(--ion-text-color); }
+.voice-mark.is-speaking { color: var(--ion-color-success); filter: drop-shadow(0 0 4px var(--ion-color-success)); }
+.voice-compact { position: relative; flex-wrap: nowrap; gap: 0; }
+.voice-compact ion-button { pointer-events: auto; border-radius: 10px; background: #140b10c7; }
+.voice-compact .voice-end, .voice-compact .voice-hint { margin-left: 6px; }
+.voice-compact .voice-hint { position: absolute; top: 100%; left: 0; width: max-content; margin: 6px 0 0; max-width: 210px; padding: 4px 10px; border-radius: 8px; background: #140b10c7; font-size: 13px; color: var(--ion-text-color); }

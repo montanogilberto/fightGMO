@@ -1,0 +1,37 @@
+import { basics, move, type FighterDef } from '../move.ts';
+
+/** Gael: boxer. Fast hands, strong counter-hits, the better launcher punish. */
+export const gael: FighterDef = {
+  moves: [
+    ...basics(),
+    move({ id: 'jab2', cmd: null, name: 'Uno-dos', anim: 'cross', limb: 2, h: 'h', dmg: 8, i: 9, r: 20, blk: -1, hit: 6, width: 0.28, reach: 1.5, next: { 1: 'jab21', 4: 'jab24' } }),
+    move({ id: 'jab21', cmd: null, name: 'Uno-dos-gancho', anim: 'hook', limb: 1, h: 'm', dmg: 14, i: 15, r: 25, blk: -12, on: 'knockdown', reach: 1.5 }),
+    move({ id: 'jab24', cmd: null, name: 'Uno-dos-patada', anim: 'highkick', limb: 4, h: 'h', dmg: 18, i: 14, r: 23, blk: -7, hit: 7, on: 'stun', chOn: 'knockdown', engager: true, homing: true }),
+    move({ id: '2', cmd: '2', name: 'Directo', anim: 'cross', limb: 2, h: 'h', dmg: 9, i: 10, r: 20, blk: -2, hit: 7, width: 0.28, reach: 1.5, next: { 1: '21' } }),
+    move({ id: '21', cmd: null, name: 'Directo y codo', anim: 'elbow', limb: 1, h: 'm', dmg: 15, i: 14, r: 22, blk: -8, hit: 5, chOn: 'crumple' }),
+    move({ id: '3', cmd: '3', name: 'Patada frontal', anim: 'frontkick', limb: 3, h: 'm', dmg: 16, i: 16, r: 22, blk: -8, hit: 5, reach: 1.75 }),
+    move({ id: '4', cmd: '4', name: 'Patada alta', anim: 'highkick', limb: 4, h: 'h', dmg: 17, i: 12, r: 24, blk: -9, hit: 7, chOn: 'launch' }),
+    move({ id: 'df1', cmd: 'df1', name: 'Gancho al cuerpo', anim: 'body', limb: 1, h: 'm', dmg: 11, i: 13, r: 20, blk: -3, hit: 4, width: 0.28, reach: 1.45, next: { 2: 'df12' } }),
+    move({ id: 'df12', cmd: null, name: 'Cuerpo y directo', anim: 'cross', limb: 2, h: 'h', dmg: 16, i: 12, r: 23, blk: -7, hit: 6, chOn: 'knockdown', reach: 1.55 }),
+    move({ id: 'df2', cmd: 'df2', name: 'Gancho ascendente', anim: 'uppercut', limb: 2, h: 'm', dmg: 14, i: 15, r: 26, blk: -7, hit: 5, on: 'launch', reach: 1.4, width: 0.16 }),
+    move({ id: 'df4', cmd: 'df4', name: 'Rodillazo', anim: 'knee', limb: 4, h: 'm', dmg: 15, i: 14, r: 23, blk: -6, hit: 5, reach: 1.35, fwd: 0.4 }),
+    move({ id: 'd2', cmd: 'd2', name: 'Golpe al cuerpo agachado', anim: 'body', limb: 2, h: 'm', dmg: 16, i: 17, r: 22, blk: -9, hit: 3, chOn: 'crumple', crush: { kind: 'h', from: 6, to: 22 } }),
+    move({ id: 'db3', cmd: 'db3', name: 'Barrida', anim: 'sweep', limb: 3, h: 'l', dmg: 15, i: 20, r: 32, blk: -26, hit: 3, chOn: 'knockdown', low: true, reach: 1.7, crush: { kind: 'h', from: 6, to: 36 } }),
+    move({ id: 'b1', cmd: 'b1', name: 'Martillo blindado', anim: 'hammer', limb: 1, h: 'm', dmg: 22, i: 22, r: 26, blk: -12, on: 'knockdown', armor: 7, reach: 1.55, fwd: 0.45 }),
+    move({ id: 'b2', cmd: 'b2', name: 'Revés giratorio', anim: 'backfist', limb: 2, h: 'h', dmg: 20, i: 17, r: 21, blk: -4, hit: 9, homing: true, chOn: 'launch', width: 0.9, tornado: true, reach: 1.6 }),
+    move({ id: 'b4', cmd: 'b4', name: 'Patada circular', anim: 'roundhouse', limb: 4, h: 'm', dmg: 21, i: 19, r: 24, blk: -9, on: 'knockdown', homing: true, width: 0.8 }),
+    move({ id: 'f2', cmd: 'f2', name: 'Directo cargado', anim: 'cross', limb: 2, h: 'm', dmg: 20, i: 16, r: 25, blk: -10, hit: 6, chOn: 'crumple', engager: true, fwd: 0.6, reach: 1.55 }),
+    move({ id: 'uf4', cmd: 'uf4', name: 'Patada con salto', anim: 'hopkick', limb: 4, h: 'm', dmg: 13, i: 16, r: 27, blk: -13, on: 'launch', crush: { kind: 'l', from: 7, to: 30 } }),
+    move({ id: 'ws1', cmd: 'ws1', name: 'Codo al levantarse', anim: 'elbow', limb: 1, h: 'm', dmg: 14, i: 13, r: 21, blk: -5, hit: 6 }),
+    move({ id: 'ws2', cmd: 'ws2', name: 'Gancho al levantarse', anim: 'uppercut', limb: 2, h: 'm', dmg: 16, i: 14, r: 27, blk: -12, on: 'launch' }),
+    move({ id: 'ws4', cmd: 'ws4', name: 'Patada al levantarse', anim: 'frontkick', limb: 4, h: 'm', dmg: 16, i: 11, r: 21, blk: -6, hit: 5 }),
+    move({ id: 'ff2', cmd: 'ff2', name: 'Puño demoledor', anim: 'overhead', limb: 2, h: 'm', dmg: 25, i: 17, r: 26, blk: -9, on: 'knockdown', engager: true, fwd: 0.8, push: 0.9, tornado: true, reach: 1.6 }),
+    move({ id: 'ff3', cmd: 'ff3', name: 'Rodilla voladora', anim: 'knee', limb: 3, h: 'm', dmg: 24, i: 20, r: 22, blk: 4, on: 'knockdown', fwd: 1.1, push: 0.9, crush: { kind: 'l', from: 8, to: 28 } }),
+    move({ id: 'ss2', cmd: 'ss2', name: 'Gancho lateral', anim: 'hook', limb: 2, h: 'm', dmg: 18, i: 15, r: 25, blk: -13, on: 'launch', width: 0.35 }),
+    move({ id: 'b12', cmd: 'b1+2', name: 'Golpe imparable', anim: 'overhead', limb: 2, h: 'm', dmg: 45, i: 56, a: 3, r: 32, blk: 0, on: 'knockdown', unblockable: true, fwd: 0.7, push: 1, ground: true, reach: 1.7 }),
+    move({ id: '12', cmd: '1+2', name: 'Embestida', anim: 'shoulder', limb: 2, h: 'm', dmg: 24, i: 16, r: 27, blk: -13, on: 'knockdown', fwd: 0.8, push: 1.1 }),
+    move({ id: 'ffthrow', cmd: 'ff1+2', name: 'Agarre de comando', anim: 'grab', limb: 1, h: 't', dmg: 42, i: 12, r: 28, reach: 1.2, width: 0.3, fwd: 0.5, escape: '1+2' }),
+    move({ id: 'smash', cmd: 'heat', name: 'Remate de Heat', anim: 'overhead', limb: 2, h: 'm', dmg: 40, i: 18, a: 3, r: 28, blk: 5, on: 'knockdown', armor: 6, reach: 1.9, fwd: 0.9, push: 1, tornado: true, special: 'heatSmash' }),
+  ],
+  tactics: { punish: '1,2,1', chase: 'ff2', chaseLate: 'ff3', tornado: 'b2', ender: 'b4', juggle: ['1,2', 'df1,2', '1,2,1'] },
+};

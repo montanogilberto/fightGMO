@@ -1,0 +1,17 @@
+.menu { gap: 30px; }
+.screen .logo { font-size: clamp(64px, 19vw, 104px); line-height: 0.9; color: var(--ion-color-primary); text-shadow: 0 5px 0 #7a1410, 0 14px 30px rgb(0 0 0 / 55%); transform: rotate(-3deg); margin-bottom: 18px; }
+.logo span { color: var(--ion-text-color); }
+.menu-actions { display: flex; flex-direction: column; gap: 10px; }
+.menu-actions ion-button { margin: 0; }
+.wizard { display: flex; flex-direction: column; gap: 22px; }
+.wizard-head { text-align: center; }
+.wizard-head p { margin: 4px 0 10px; outline: none; }
+.wizard-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.wizard-bar i { height: 5px; border-radius: 3px; background: var(--app-line); }
+.wizard-bar .is-done { background: var(--ion-color-primary); }
+.wizard-nav { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.wizard-nav ion-button { margin: 0; }
+/* Phones held sideways. */
+@media (max-height: 480px) { .wizard { gap: 12px; } }
+.menu-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.menu-row ion-button { font-size: 13px; --padding-start: 6px; --padding-end: 6px; white-space: normal; }

@@ -1,0 +1,12 @@
+.story ion-button { margin: 0; }
+.story-done { margin: 0; text-align: center; font-weight: 700; color: var(--ion-color-success); }
+.chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.chapter { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 7px 14px 7px 7px; text-align: left; font: 700 16px/1.25 var(--ion-font-family); color: var(--ion-text-color); background: var(--app-panel); border: 1px solid var(--app-line); border-radius: var(--app-radius-md); cursor: pointer; }
+.chapter img { flex: none; width: 76px; height: 48px; object-fit: cover; border-radius: 7px; }
+.chapter span { flex: 1; }
+.chapter small { display: block; font-size: 12px; font-weight: 500; color: var(--app-muted); }
+.chapter ion-icon { flex: none; font-size: 20px; }
+.chapter:hover:enabled { border-color: var(--ion-color-primary); }
+.chapter:focus-visible { outline: 3px solid var(--ion-text-color); outline-offset: 2px; }
+.chapter:disabled { cursor: default; color: var(--app-muted); font-weight: 500; }
+.chapter:disabled img { filter: grayscale(1) brightness(0.45); }
