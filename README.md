@@ -24,7 +24,9 @@ npm run play
 
 ## Modos
 
-- **Pelear:** abre una sala con QR, enlace o código. Si estás solo, peleas contra la computadora (tres dificultades) y la sala sigue abierta; cuando entra un rival, regresas a la sala para pelear en línea, con chat de voz, revancha y regreso a la misma pelea si se corta la conexión. Sin servidor, vas directo contra la computadora.
+La primera pantalla es para entrar a pelear: **Jugar** empieza con un toque contra la computadora, con el peleador, el rival, la dificultad y el escenario que se usaron la última vez (**Cambiar** los edita). El peleador y su skin se eligen ahí mismo, una sola vez para todos los modos. Lo social (amigos, chat, descubrir partidas) vive en el [menú manuGames](https://github.com/montanogilberto/manuGames), no aquí.
+
+- **Retar a alguien:** abre una sala con QR, enlace o código. Mientras esperas, peleas contra la computadora (tres dificultades) y la sala sigue abierta; cuando entra un rival, regresas a la sala para pelear en línea, con chat de voz, revancha y regreso a la misma pelea si se corta la conexión.
 - **Historia:** seis capítulos para Gael y seis para Gilbertito, con escenas actuadas en 3D y con voz entre pelea y pelea. Continúa el final de superGMO: alguien copió cómo pelean los primos. Los rivales se hacen más difíciles; después de dos derrotas puedes pedir uno más fácil. El avance se guarda en el dispositivo. En español hablan voces grabadas (`client/src/assets/voices/README.md` explica cómo repetirlas al cambiar un texto) y en inglés la voz del dispositivo; el texto solo aparece si se activan los subtítulos o si no hay sonido. Los diálogos están en `client/src/story/es.ts` y `en.ts`, cómo se filma cada línea en `client/src/story/shots.ts` y `client/src/game/Cinema.ts`, y los rivales de cada capítulo en `client/src/story/index.ts`.
 - **Batalla campal (N contra N):** de 2 contra 2 a 4 contra 4. Un solo enlace llena la sala, cada quien elige su lado y la computadora pelea en los lugares libres, así que también se puede jugar solo. Si alguien pierde la conexión o se va, la computadora lo cubre y los demás siguen.
 - **Crea tu skin:** colores, estampado y accesorio sobre cualquier peleador, con vista previa en 3D. Se guardan hasta 12 en el dispositivo y todos en la sala ven la que llevas puesta. Una skin es un código corto con opciones de una lista ([`skin.ts`](shared/src/skin.ts)), nunca texto ni imágenes, y el servidor lo revisa. El chaleco siempre muestra el lado, azul o rojo.
@@ -78,6 +80,17 @@ Los lugares pares son el equipo azul y los nones el rojo ([`sideOf`](shared/src/
 
 En línea, el navegador muestra tu golpe en el siguiente cuadro sin esperar a la red. Cuando llega la versión del servidor, regresa a ella y repite lo que faltaba (*rollback*, en [`sources.ts`](client/src/game/sources.ts)). El servidor siempre decide.
 
+## Menú manuGames
+
+El [menú manuGames](https://github.com/montanogilberto/manuGames) tiene lo social: amigos, sala, chat y voz. Este juego solo le avisa de las partidas en línea de quienes llegaron desde él, con el mismo contrato que los demás juegos. Se activa con `PLATFORM_URL` y `PLATFORM_KEY`; sin ellas, el servidor no avisa nada.
+
+- El menú abre el juego con `#mg=BOLETO`. El cliente ([`platform.ts`](client/src/utils/platform.ts)) lo quita de la dirección, lo guarda en la pestaña y lo manda al crear o entrar a una sala. El servidor nunca lo comparte con los demás jugadores.
+- El servidor ([`Platform.ts`](server/src/Platform.ts)) avisa cuando algo cambia (lo revisa cada segundo), cada 30 s y al terminar. Si el menú no responde, la pelea sigue igual.
+- **Jugar** abre además una sala: mientras peleas contra la computadora, alguien del menú puede entrar y los dos pasan a la sala. El código es `null` durante una pelea en línea, porque no se entra a la mitad.
+- Los nombres son los apodos del menú. En una sala abierta desde el menú nadie muestra un nombre escrito a mano; quien entra sin boleto sale como «Jugador 2».
+- El chat de voz del juego se oculta: la voz del menú sigue durante la pelea.
+- La historia, el entrenamiento y las peleas sin sala corren en el navegador, así que no se avisan.
+
 ## Agregar un peleador
 
 Con `nuevo` como ejemplo de identificador:
@@ -104,7 +117,7 @@ npm test
 npm run build
 ```
 
-Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|brawl|skins>` lo juega en Chrome y guarda imágenes en `e2e/artifacts/`. `npx tsx e2e/gallery.ts gael` dibuja todas las poses de un peleador, y `npx tsx e2e/run.ts previews` vuelve a tomar las fotos de los escenarios. `npx tsx e2e/run.ts scenes gael 5` fotografía cada línea de un capítulo de la historia.
+Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|brawl|skins|platform>` lo juega en Chrome y guarda imágenes en `e2e/artifacts/`. `npx tsx e2e/gallery.ts gael` dibuja todas las poses de un peleador, y `npx tsx e2e/run.ts previews` vuelve a tomar las fotos de los escenarios. `npx tsx e2e/run.ts scenes gael 5` fotografía cada línea de un capítulo de la historia.
 
 ## Publicar
 

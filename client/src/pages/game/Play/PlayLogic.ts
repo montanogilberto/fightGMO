@@ -205,8 +205,9 @@ export function usePlay(mode: PlayMode) {
   const press = useCallback((btn: number, on: boolean) => engine.current?.input.press(btn, on), []);
   /** Against the computer while the room waits for a rival. */
   const inRoom = mode === 'versus' && view !== null;
-  const exitLabel: StringKey = told ? 'toStory' : inRoom ? 'toLobby' : 'toMenu';
+  const exitLabel: StringKey = told ? 'toStory' : inRoom && !session.quick ? 'toLobby' : 'toMenu';
   const leave = () => {
+    if (inRoom && session.quick) { setLeaving(true); void session.leave().then(() => router.push('/', 'back', 'replace')); return; }
     if (!online) { router.push(told ? '/story' : inRoom ? '/lobby' : '/', 'back', 'replace'); return; }
     setLeaving(true); void session.leave();
   };
@@ -234,7 +235,7 @@ export function usePlay(mode: PlayMode) {
     /** To the manuGames menu. Asks what the other exits ask; a room that waits for a rival would close too. */
     askHome: () => {
       const home = () => void goHome();
-      if (online && !over) notify.confirm(brawl ? 'confirmLeaveBrawl' : 'confirmForfeit', home); else if (inRoom) notify.confirm('confirmLeave', home); else home();
+      if (online && !over) notify.confirm(brawl ? 'confirmLeaveBrawl' : 'confirmForfeit', home); else if (inRoom && !session.quick) notify.confirm('confirmLeave', home); else home();
     },
     again: () => again(),
     toLobby: () => session.send('lobby'),

@@ -37,7 +37,7 @@ try {
   };
   const online = async () => {
     const a = await open('P1', phone, { name: 'Ana', character: 'gael' });
-    await a.goto(run.url); await at(a, 'menu-duel').click(); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
+    await a.goto(run.url); await at(a, 'menu-duel').click();
     const code = await at(a, 'invite-code').innerText();
     const b = await open('P2', phone, { name: 'Beto', character: 'gilbertito' });
     await b.goto(`${run.url}/join`); await b.locator('.ion-page:not(.ion-page-hidden) input:not([type=radio])').first().fill(code); await at(b, 'join').click();
@@ -56,7 +56,7 @@ try {
   };
   const waiting = async () => {
     const p = await open('host', {}, { character: 'gael' });
-    await p.goto(run.url); await at(p, 'menu-duel').click(); await at(p, 'wizard-next').click(); await at(p, 'wizard-start').click();
+    await p.goto(run.url); await at(p, 'menu-duel').click();
     const code = await at(p, 'invite-code').innerText(); await at(p, 'fight-cpu').click(); await inFight(p);
     await p.keyboard.press('Escape'); await at(p, 'pause').waitFor(); await sleep(300); await shot(p, 'home-pause-wide');
     await at(p, 'home').click(); await answer(p, 'last'); await arrives(p, 'a fight that waits for a rival');

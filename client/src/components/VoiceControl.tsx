@@ -5,6 +5,7 @@ import type { StringKey } from '../i18n/strings';
 import { useT } from '../i18n/useT';
 import { voice } from '../net/Voice';
 import type { PlayerView } from '../net/view';
+import { platformPass } from '../utils/platform';
 import { useStore } from '../utils/store';
 import { useNotify } from '../utils/useNotify';
 import { BusyButton } from './BusyButton';
@@ -27,7 +28,9 @@ export function VoiceControl({ mate, compact = false, active = true, disabled = 
   const muted = useStore(voice.muted);
   const failed = useStore(voice.failed);
   const off = status === 'off' || status === 'asking';
-  const usable = !disabled && (!off || (mate !== undefined && mate.connection !== 'DISCONNECTED'));
+  // Opened from the manuGames menu, the voice chat is the menu's and goes on during the game: with two, everyone would be heard twice.
+  const elsewhere = platformPass() !== null;
+  const usable = !elsewhere && !disabled && (!off || (mate !== undefined && mate.connection !== 'DISCONNECTED'));
 
   const press = async () => {
     if (!off) { voice.toggleMute(); return; }
@@ -41,6 +44,7 @@ export function VoiceControl({ mate, compact = false, active = true, disabled = 
     return () => removeEventListener('keydown', onKey);
   });
 
+  if (elsewhere) return null;
   // During a fight, with nobody to talk to there is nothing to offer, but an open microphone always has its button.
   const nobody = !mate || mate.connection === 'DISCONNECTED';
   if (compact && off && nobody) return null;

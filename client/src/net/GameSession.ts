@@ -11,6 +11,7 @@ export type Invite =
 type GameRoom = Room<unknown, GameState>;
 
 const TOKEN_KEY = 'fgmo.reconnect';
+const QUICK_KEY = 'fgmo.quick';
 /** The server patches every tick; this much silence means the network is gone even if the socket looks open. */
 const STALE_MS = 4000;
 /** Longest wait for the first state after getting a seat. */
@@ -42,14 +43,19 @@ class GameSession {
   get sessionId(): string { return this.room?.sessionId ?? ''; }
   get active(): boolean { return this.room !== null; }
 
-  async join(reservation: SeatReservation): Promise<void> {
+  /** The room only exists so the menu can let people in: its player went straight to fight the computer and never saw it. */
+  get quick(): boolean { return sessionStorage.getItem(QUICK_KEY) !== null; }
+  set quick(on: boolean) { if (on) sessionStorage.setItem(QUICK_KEY, '1'); else sessionStorage.removeItem(QUICK_KEY); }
+
+  async join(reservation: SeatReservation, quick = false): Promise<void> {
     // A recovery still in progress would replace the new room when it finished.
     await this.restoring;
     await this.leave();
     this.connection.set('CONNECTING');
+    this.quick = quick;
     try {
       await this.attach(await new Client(GAME_SERVER_URL).consumeSeatReservation(reservation) as unknown as GameRoom);
-    } catch (e) { this.connection.set('DISCONNECTED'); throw e; }
+    } catch (e) { this.quick = false; this.connection.set('DISCONNECTED'); throw e; }
   }
 
   /** There is a match to go back to, so restore() will take a moment. */
@@ -74,6 +80,7 @@ class GameSession {
       } catch { await new Promise((r) => setTimeout(r, 700)); }
     }
     sessionStorage.removeItem(TOKEN_KEY);
+    this.quick = false;
     this.connection.set('DISCONNECTED');
     return false;
   }
@@ -174,6 +181,7 @@ class GameSession {
     this.room = null;
     if (this.timer) clearInterval(this.timer);
     sessionStorage.removeItem(TOKEN_KEY);
+    this.quick = false;
     this.viewKey = '';
     this.connection.set('DISCONNECTED');
     this.invite.set(null);

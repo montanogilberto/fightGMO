@@ -10,6 +10,7 @@ import { Loader } from '../../../components/Loader';
 import { MoveTable } from '../../../components/MoveTable';
 import { SceneView } from '../../../components/SceneView';
 import { VoiceControl, VoiceMark } from '../../../components/VoiceControl';
+import { platformPass } from '../../../utils/platform';
 import { ROSTER } from '../../../game/roster';
 import type { Dummy } from '../../../game/sources';
 import { useMoveName } from '../../../i18n/moveNames';
@@ -129,8 +130,8 @@ function Pause({ vm }: { vm: PlayVM }) {
           <BusyButton expand="block" fill="outline" icon={refresh} onClick={vm.again}>{t('restart')}</BusyButton>
           <BusyButton expand="block" fill="outline" onClick={() => setMoves(true)}>{t('moves')}</BusyButton>
           <div className="exits">
-            <BusyButton expand="block" fill="outline" onClick={vm.leave} testId="to-menu">{t(vm.exitLabel)}</BusyButton>
-            <HomeButton expand="block" fill="outline" onPress={vm.askHome} />
+            <BusyButton expand="block" fill="outline" busy={vm.leaving} onClick={vm.leave} testId="to-menu">{t(vm.exitLabel)}</BusyButton>
+            <HomeButton expand="block" fill="outline" disabled={vm.leaving} onPress={vm.askHome} />
           </div>
           <p className="muted keys">{t('keys')}</p>
         </>}
@@ -201,7 +202,7 @@ export function PlayView({ mode }: { mode: PlayMode }) {
             </div>
             <FullscreenButton />
             <p className="rotate">{t('rotate')}</p>
-            {hud.phase === 'intro' && hud.round === 1 && <p className="key-hint">{t(vm.brawl ? 'keysBrawl' : vm.online ? 'keysOnline' : 'keys')}</p>}
+            {hud.phase === 'intro' && hud.round === 1 && <p className="key-hint">{t(vm.brawl ? 'keysBrawl' : vm.online ? 'keysOnline' : 'keys')}{vm.online && !vm.brawl && !platformPass() && ` · ${t('keyVoice')}`}</p>}
             <Notice vm={vm} />
             <Pause vm={vm} />
             <Result vm={vm} />

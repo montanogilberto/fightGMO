@@ -1,13 +1,14 @@
 /**
  * Drives the built game in real Chrome windows against a real server.
- *   npm run build && npx tsx e2e/run.ts <scenario>    scenarios: menus | versus | training | story | online | brawl | skins | ki | previews
+ *   npm run build && npx tsx e2e/run.ts <scenario>    scenarios: menus | versus | training | story | online | brawl | skins | ki | platform | previews
  */
 import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import type { Page } from 'playwright-core';
 import { STAGES, keysFor, bitsFor, type Fight } from '../shared/src/index.ts';
 import { Run, at, fight, inFight, phone, portrait, shot, sleep } from './kit.ts';
 
-const SCENARIOS = ['menus', 'versus', 'training', 'online', 'previews', 'story', 'brawl', 'skins', 'ki'];
+const SCENARIOS = ['menus', 'versus', 'training', 'online', 'previews', 'story', 'brawl', 'skins', 'ki', 'platform'];
 const scenario = process.argv[2] ?? 'versus';
 const run = new Run(Number(process.env.E2E_PORT ?? 28500) + SCENARIOS.indexOf(scenario));
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) process.exitCode = 1; };
@@ -24,27 +25,42 @@ const command = (p: Page, ...cmds: (string | number)[]) => p.evaluate((steps) =>
   input.sample = () => { if (i < steps.length) return steps[i++]; input.sample = original; done(); return 0; };
 }), cmds.flatMap((c) => (typeof c === 'number' ? Array<number>(c).fill(0) : keysFor(c).flatMap(([dir, btn]) => { const bits = bitsFor(dir, btn, 0); return [bits, bits]; }))));
 
-await run.open(scenario === 'online' ? { SIMULATE_LATENCY_MS: '80', LOAD_SECONDS: '40' } : {});
+/** Stands for the server of the manuGames menu, which names whoever comes from it. */
+const [HOST, GUEST] = ['h'.repeat(24), 'g'.repeat(24)];
+const told: { path: string; code?: string | null; players?: number }[] = [];
+const menu = createServer((req, res) => {
+  let text = '';
+  req.on('data', (d) => { text += d; }).on('end', () => { told.push({ path: req.url!, ...JSON.parse(text) as object }); res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ nicks: { [HOST]: 'Jaguar Veloz 27', [GUEST]: 'Lobo Audaz 31' } })); });
+});
+if (scenario === 'platform') await new Promise<void>((r) => menu.listen(28490, r));
+
+await run.open(scenario === 'platform' ? { PLATFORM_URL: 'http://127.0.0.1:28490', PLATFORM_KEY: 'only-for-automated-tests-1234' } : scenario === 'online' ? { SIMULATE_LATENCY_MS: '80', LOAD_SECONDS: '40' } : {});
 try {
   if (scenario === 'menus') {
     const p = await run.page('menu');
     await p.goto(run.url);
     await at(p, 'menu-duel').waitFor(); await shot(p, 'menu');
-    await at(p, 'menu-duel').click();
-    await at(p, 'character-gilbertito').click(); await shot(p, 'menu-character'); await at(p, 'wizard-next').click();
+    // One tap, with nothing chosen before.
+    await at(p, 'menu-play').click(); await inFight(p, 'intro'); check(new URL(p.url()).pathname === '/versus', 'one tap on Play starts a fight');
+    await p.goto(run.url); await at(p, 'character-gilbertito').click(); await at(p, 'menu-change').click();
+    await at(p, 'character-trol').click(); await at(p, 'level-easy').click(); await shot(p, 'menu-rival'); await at(p, 'wizard-next').click();
     await at(p, 'stage-volcano').click(); await sleep(200); await shot(p, 'menu-stage');
-    await at(p, 'wizard-start').click(); await at(p, 'fight-cpu').waitFor();
-    await at(p, 'cpu-level').click(); check(await at(p, 'cpu-level').getAttribute('data-level') === 'hard', 'the difficulty is chosen in the room'); await sleep(300); await shot(p, 'lobby-alone');
+    await at(p, 'wizard-start').click(); await inFight(p, 'intro');
+    await p.goto(run.url); await at(p, 'menu-play').click(); await inFight(p, 'intro');
+    const last = await fight(p); check(last?.p[0].c === 'gilbertito' && last.p[1].c === 'trol', 'and Play goes on with the last choice');
+    await p.goto(run.url); await at(p, 'menu-duel').click(); await at(p, 'fight-cpu').waitFor();
+    await at(p, 'cpu-level').click(); check(await at(p, 'cpu-level').getAttribute('data-level') === 'normal', 'the difficulty is chosen in the room'); await sleep(300); await shot(p, 'lobby-alone');
     await at(p, 'fight-cpu').click(); await inFight(p, 'intro');
     const s = await fight(p);
-    check(s?.p[0].c === 'gilbertito' && s.p[1].c === 'gilbertito', 'the chosen fighters are in the ring');
+    check(s?.p[0].c === 'gilbertito' && s.p[1].c === 'trol', 'the chosen fighters are in the ring');
     await p.goto(`${run.url}/moves`); await at(p, 'move-table').waitFor(); await shot(p, 'moves');
     check(await at(p, 'move-table').locator('tbody tr').count() > 30, 'the move list has every move');
     await p.goto(`${run.url}/how-to-play`); await at(p, 'how').waitFor(); await shot(p, 'how');
     const small = await run.page('phone', portrait);
     await small.goto(run.url); await at(small, 'menu-duel').waitFor(); await sleep(300); await shot(small, 'phone-menu');
-    await at(small, 'menu-duel').click(); await at(small, 'wizard-next').click(); await sleep(200); await shot(small, 'phone-stage');
-    await at(small, 'wizard-start').click(); await at(small, 'fight-cpu').waitFor(); await sleep(400); await shot(small, 'phone-lobby-alone');
+    const box = (await at(small, 'menu-play').boundingBox())!; check(box.y + box.height < 844 / 2, 'Play is at the top on a phone');
+    await at(small, 'menu-change').click(); await at(small, 'wizard-next').click(); await sleep(200); await shot(small, 'phone-stage'); await small.goto(run.url);
+    await at(small, 'menu-duel').click(); await at(small, 'fight-cpu').waitFor(); await sleep(400); await shot(small, 'phone-lobby-alone');
     await small.setViewportSize({ width: 844, height: 390 }); await sleep(400); await shot(small, 'phone-lobby-alone-wide'); await small.setViewportSize({ width: 390, height: 844 });
     await at(small, 'cancel').click(); await small.locator('ion-toast').getByRole('button').last().click(); await at(small, 'menu-duel').waitFor();
     await small.goto(`${run.url}/moves`); await at(small, 'move-table').waitFor(); await shot(small, 'phone-moves');
@@ -131,7 +147,7 @@ try {
 
   if (scenario === 'online') {
     const a = await run.page('P1', {}, { name: 'Ana', character: 'gael', quality: 'low' });
-    await a.goto(run.url); await at(a, 'menu-duel').click(); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
+    await a.goto(run.url); await at(a, 'menu-duel').click();
     await at(a, 'invite-code').waitFor(); await sleep(400); await shot(a, 'online-lobby');
     // Alone, against the computer, until somebody comes. A reload keeps the room.
     await at(a, 'fight-cpu').click(); await inFight(a, 'intro'); await a.reload(); await inFight(a, 'intro');
@@ -169,7 +185,7 @@ try {
   }
 
   if (scenario === 'brawl') {
-    const open = async (p: Page, size: number) => { await p.goto(run.url); await at(p, 'menu-brawl').click(); await at(p, 'wizard-next').click(); await at(p, `size-${size}`).click(); await at(p, 'level-hard').click(); };
+    const open = async (p: Page, size: number) => { await p.goto(run.url); await at(p, 'menu-brawl').click(); await at(p, `size-${size}`).click(); await at(p, 'level-hard').click(); };
     const a = await run.page('P1', {}, { name: 'Ana', character: 'gael', quality: 'low' });
     await open(a, 2); await shot(a, 'brawl-size'); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
     const code = await at(a, 'invite-code').innerText();
@@ -261,7 +277,7 @@ try {
     await at(a, 'skin-surprise').click(); check((await saved(a)).skins.length === 1, 'trying something else saves nothing');
     await a.reload(); await ready(a); check(await at(a, 'skin-chip').count() === 2, 'it is still there after a reload');
     // Each browser draws the skin of the other.
-    await a.goto(run.url); await at(a, 'menu-duel').click(); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
+    await a.goto(run.url); await at(a, 'menu-duel').click();
     const code = (await at(a, 'invite-code').innerText()).replace(/\W/g, '');
     const theirs = '2fb344-23262d-camo-mohawk-e5383b';
     const b = await run.page('rival', {}, { character: 'gilbertito', volume: 0, skin: theirs, skins: [theirs] });
@@ -278,6 +294,28 @@ try {
     const s = await run.page('story', {}, { character: 'gael', volume: 0, skin: mine, skins: [mine] }); await s.goto(`${run.url}/story/play`); await at(s, 'scene').waitFor(); for (let i = 0; i < 3; i++) await at(s, 'scene').click(); await sleep(3000); await shot(s, 'skins-story');
   }
 
+  if (scenario === 'platform') {
+    const heard = async (what: string, test: (m: (typeof told)[number]) => boolean) => { const end = Date.now() + 8000; while (!told.length || !test(told.at(-1)!)) { if (Date.now() > end) { check(false, what); return; } await sleep(50); } check(true, what); };
+    const a = await run.page('from the menu', {}, { name: 'Mi nombre real', quality: 'low' });
+    await a.goto(`${run.url}/#mg=${HOST}`); await at(a, 'menu-play').waitFor();
+    check(!a.url().includes(HOST), 'the pass leaves the address');
+    await at(a, 'menu-play').click(); await inFight(a, 'intro'); check(new URL(a.url()).pathname === '/versus', 'one tap starts a fight, also from the menu');
+    await heard('and the menu knows others can join', (m) => !!m.code && m.players === 1);
+    await a.reload(); await inFight(a, 'intro'); await a.waitForFunction(() => sessionStorage.getItem('fgmo.reconnect') !== null); await sleep(1500);
+    await a.keyboard.press('Escape'); await at(a, 'to-menu').click(); await at(a, 'menu-play').waitFor(); await sleep(500);
+    check(new URL(a.url()).pathname === '/', 'leaving returns to the first screen, not to a room never seen');
+    await heard('and the menu hears that it ended', (m) => m.path === '/api/games/end');
+    await at(a, 'menu-play').click(); await inFight(a, 'intro'); await heard('a new match is open', (m) => !!m.code);
+    const b = await run.page('guest', portrait, { name: 'Otro nombre', quality: 'low' });
+    await b.goto(`${run.url}/join/${told.at(-1)!.code}#mg=${GUEST}`); await at(b, 'join').waitFor(); await sleep(300); await shot(b, 'platform-join');
+    check(await at(b, 'name-input').count() === 0, 'the name is not asked');
+    await at(b, 'join').click(); await at(a, 'ready').waitFor(); await at(b, 'ready').waitFor();
+    await at(a, 'seat-1').getByText('Lobo Audaz 31').waitFor(); await at(b, 'seat-0').getByText('Jaguar Veloz 27').waitFor(); check(true, 'both see the nicknames of the menu'); await shot(a, 'platform-lobby'); await shot(b, 'platform-lobby-phone');
+    check(await at(a, 'voice').count() === 0, 'the voice chat is the one of the menu');
+    await at(b, 'ready').click(); await at(a, 'ready').click(); await at(a, 'start').click(); await Promise.all([inFight(a), inFight(b)]); await shot(a, 'platform-fight');
+    await heard('nobody can enter in the middle', (m) => m.code === null && m.players === 2);
+  }
+
   if (scenario === 'previews') {
     // The pictures of the stages in the menus.
     const p = await run.page('previews', { viewport: { width: 800, height: 600 } }, { quality: 'high' });
@@ -292,4 +330,4 @@ try {
   check(run.errors.length === 0, `no errors in the console ${run.errors.join(' | ')}`);
 } catch (e) {
   console.error('FAIL ', e); process.exitCode = 1;
-} finally { await run.close(); }
+} finally { await run.close(); menu.close(); }
