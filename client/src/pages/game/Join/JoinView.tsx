@@ -21,8 +21,8 @@ export function JoinView() {
               <IonInput className="field" fill="outline" label={t('yourName')} labelPlacement="stacked" maxlength={14} value={vm.name} disabled={vm.busy}
                 onIonInput={(e) => vm.setName(e.detail.value ?? '')} data-testid="name-input" />
             )}
-            <CharacterPicker label={t('chooseCharacter')} value={vm.character} disabled={vm.busy} onChange={vm.setCharacter} />
             <BusyButton expand="block" size="large" icon={enter} busy={vm.busy} disabled={!vm.canJoin} onClick={vm.join} testId="join">{t('join')}</BusyButton>
+            <CharacterPicker label={t('chooseCharacter')} value={vm.character} disabled={vm.busy} onChange={vm.setCharacter} />
           </section>
           <IonButton fill="clear" color="light" disabled={vm.busy} onClick={vm.back}>{t('back')}</IonButton>
         </div>

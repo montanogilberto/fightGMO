@@ -30,6 +30,6 @@
 @media (max-height: 480px) {
   .wizard { gap: 12px; }
   .menu { gap: 12px; }
-  .screen.menu .logo { font-size: 48px; margin-bottom: 4px; }
+  .screen.menu .logo { font-size: 48px; margin-bottom: 12px; }
   .menu-who button { max-height: 64px; }
 }
