@@ -1,9 +1,10 @@
-import { Bone, type BufferAttribute, Color, DoubleSide, Euler, Group, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3, type Object3D } from 'three';
+import { Bone, type BufferAttribute, Color, DoubleSide, Euler, Group, Mesh, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import type { CharacterId } from '@fgmo/shared';
+import { parseSkin, type CharacterId } from '@fgmo/shared';
 import type { Foot, Hand, Pose, V3 } from './pose';
 import { ROSTER } from './roster';
+import { buildHat, dye, prepareCloth, type HeadSize } from './skins';
 
 export const SLOT_COLORS = [0x3b8cff, 0xff4d4d] as const;
 /** The copies made by NÉBULA: vest and body. */
@@ -11,6 +12,7 @@ const ECHO = [0x8f3dff, 0x9d8ad6] as const;
 /** What every model needs. */
 export const BONES = ['Hips', 'Spine', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'] as const;
 const loaded: Partial<Record<CharacterId, Group>> = {};
+const heads: Partial<Record<CharacterId, HeadSize>> = {};
 
 /** Downloads the ones who are going to fight. Throws when one can't be had: there is no fight without fighters. */
 export async function loadFighters(who: readonly CharacterId[]): Promise<void> {
@@ -22,6 +24,7 @@ export async function loadFighters(who: readonly CharacterId[]): Promise<void> {
     const missing = BONES.filter((b) => !scene.getObjectByName(b));
     if (missing.length) throw new Error(`the model of ${id} has no ${missing.join(', ')}`);
     straighten(scene);
+    heads[id] = prepareCloth(scene);
     loaded[id] = scene;
   }));
 }
@@ -92,6 +95,11 @@ const ELBOW = { L: new Vector3(-0.1, -1, -0.45), R: new Vector3(-0.1, -1, 0.45) 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 type Side = 'L' | 'R';
 
+/** Keeps the light of the body to its edge. */
+const outline = (shader: Parameters<MeshStandardMaterial['onBeforeCompile']>[0]): void => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 0.22 + 2.4 * pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2);');
+};
+
 /** A character that takes poses. Faces +X with the feet at y = 0. */
 export class Rig {
   readonly root = new Group();
@@ -104,6 +112,9 @@ export class Rig {
   /** Height of the ankle over the sole. */
   private readonly ankle: number;
   private readonly mats: MeshStandardMaterial[] = [];
+  private readonly hat: Group | null = null;
+  /** From the floor to the top of what is worn on the head, standing. */
+  readonly height: number;
 
   // What is on screen now; every frame moves it towards the pose.
   private fresh = true;
@@ -114,7 +125,9 @@ export class Rig {
   private readonly bends: Record<Side, Vector3> = { L: ELBOW.L.clone(), R: ELBOW.R.clone() };
   private readonly feet: Record<Side, { p: Vector3; q: Quaternion; knee: Vector3 }> = { L: { p: new Vector3(), q: new Quaternion(), knee: new Vector3(1, 0, 0) }, R: { p: new Vector3(), q: new Quaternion(), knee: new Vector3(1, 0, 0) } };
 
-  constructor(id: CharacterId, slot: number, shadows: boolean, echo = false) {
+  constructor(id: CharacterId, slot: number, shadows: boolean, echo = false, skinCode = '') {
+    // The copies made by NÉBULA only have their own colour.
+    const skin = echo ? null : parseSkin(skinCode);
     this.body = clone(loaded[id]!);
     this.root.add(this.body);
     this.body.traverse((o) => {
@@ -123,9 +136,9 @@ export class Rig {
       // Whatever has a texture is shaded smoothly; anything painted by vertex, flat. The vest takes the colour of the side.
       const m = new MeshStandardMaterial({ color: name === 'Team' ? (echo ? ECHO[0] : SLOT_COLORS[slot]!) : echo ? ECHO[1] : 0xffffff, map, vertexColors: !map, roughness: 0.78, flatShading: !map, side: DoubleSide, emissive: 0 });
       // The glow follows the outline, so the body can still be read under it.
-      m.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 0.22 + 2.4 * pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 2.2);');
-      };
+      const dyed = skin !== null && name !== 'Team' && name !== 'Head';
+      m.onBeforeCompile = (shader) => { outline(shader); if (dyed) dye(shader, skin); };
+      m.customProgramCacheKey = () => (dyed ? 'dyed' : 'plain');
       o.material = m;
       o.castShadow = shadows;
       o.receiveShadow = shadows;
@@ -136,7 +149,15 @@ export class Rig {
     [this.hips, this.chest, this.head] = [bone('Hips'), bone('Spine'), bone('Head')];
     this.arms = { L: [bone('LeftArm'), bone('LeftForeArm'), bone('LeftHand')], R: [bone('RightArm'), bone('RightForeArm'), bone('RightHand')] };
     this.legs = { L: [bone('LeftUpLeg'), bone('LeftLeg'), bone('LeftFoot')], R: [bone('RightUpLeg'), bone('RightLeg'), bone('RightFoot')] };
+    if (skin && skin.hat !== 'none') {
+      const m = new MeshStandardMaterial({ color: `#${skin.hatColor}`, roughness: 0.45, metalness: 0.15, side: DoubleSide, emissive: 0 });
+      m.onBeforeCompile = outline;
+      this.hat = buildHat(skin.hat, heads[id]!, m, shadows);
+      this.head.add(this.hat); this.mats.push(m);
+    }
     const [a, b, c] = this.legs.L;
+    const { top, r } = heads[id]!;
+    this.height = this.hips.position.y + this.chest.position.y + this.head.position.y + top + (this.hat ? r * 0.8 : 0);
     this.ankle = this.hips.position.y + a.position.y + b.position.y + c.position.y;
   }
 
@@ -209,6 +230,8 @@ export class Rig {
     for (const m of this.mats) { if (m.transparent !== alpha < 1) { m.transparent = alpha < 1; m.needsUpdate = true; } m.opacity = alpha; }
   }
 
-  dispose(): void { this.body.traverse((o) => { if (o instanceof SkinnedMesh) o.skeleton.dispose(); }); this.mats.forEach((m) => m.dispose()); }
+  dispose(): void {
+    this.hat?.traverse((o) => { if (o instanceof Mesh) (o as Mesh).geometry.dispose(); });
+    this.body.traverse((o) => { if (o instanceof SkinnedMesh) o.skeleton.dispose(); }); this.mats.forEach((m) => m.dispose()); }
 }
 

@@ -50,6 +50,10 @@ const es = {
   teamBlue: 'EQUIPO AZUL', teamRed: 'EQUIPO ROJO', youAreOut: 'Estás fuera. Tu equipo sigue peleando.', confirmCancelAll: '¿Cancelar la sesión para todos los jugadores?', confirmLeaveBrawl: '¿Salir de la pelea? La computadora peleará en tu lugar.', btn_swap: 'Rival',
   keysBrawl: 'WASD moverse · U I puños · J K patadas · Y H agarres · Espacio Heat · P Furia · Q cambiar de rival',
   how_brawl: 'Batalla campal', how_brawl_d: 'De 2 contra 2 a 4 contra 4. Peleas con un rival a la vez: Q (o Rival en el teléfono) cambia a otro. No puedes bloquear lo que llega por la espalda. Gana el round el equipo que quede en pie; si se acaba el tiempo, el que sume más vida.',
+  skins: 'Crea tu skin', mySkins: 'Mis skins', skinOriginal: 'Original', skinWorn: 'En uso', skinCreate: 'Crear una skin', skinSave: 'Guardar y usar', skinSaved: 'Skin guardada. Así te verán en la pelea.', skinDelete: 'Borrar', skinSurprise: 'Sorpréndeme', confirmSkinDelete: '¿Borrar esta skin?',
+  skinMain: 'Color de la ropa', skinAccent: 'Segundo color', skinPattern: 'Estampado', skinHat: 'Accesorio', skinHatColor: 'Color del accesorio', skinAnyColor: 'Otro color', skinVest: 'El chaleco siempre muestra tu lado: azul o rojo.', skinsFull: 'Ya tienes 12 skins. Borra una para guardar esta.', skinNoPreview: 'No se pudo cargar la vista previa. Revisa tu conexión.',
+  pattern_camo: 'Camuflaje', pattern_plain: 'Liso', pattern_stripes: 'Rayas', pattern_checks: 'Cuadros', pattern_dots: 'Puntos', pattern_zigzag: 'Zigzag', pattern_split: 'Mitades',
+  hat_none: 'Ninguno', hat_crown: 'Corona', hat_horns: 'Cuernos', hat_halo: 'Aureola', hat_ears: 'Orejas', hat_mohawk: 'Mohicano', hat_antenna: 'Antenas',
 };
 export type StringKey = keyof typeof es;
 const en: Record<StringKey, string> = {
@@ -103,6 +107,10 @@ const en: Record<StringKey, string> = {
   teamBlue: 'BLUE TEAM', teamRed: 'RED TEAM', youAreOut: 'You are out. Your team fights on.', confirmCancelAll: 'Cancel the session for every player?', confirmLeaveBrawl: 'Leave the fight? The computer will take your place.', btn_swap: 'Rival',
   keysBrawl: 'WASD move · U I punches · J K kicks · Y H throws · Space Heat · P Rage · Q change rival',
   how_brawl: 'Team brawl', how_brawl_d: 'From 2 vs 2 to 4 vs 4. You face one rival at a time: Q (or Rival on a phone) switches to another. You cannot block what comes from behind. The team left standing wins the round; when time runs out, the one with more health in total.',
+  skins: 'Create your skin', mySkins: 'My skins', skinOriginal: 'Original', skinWorn: 'Wearing', skinCreate: 'Create a skin', skinSave: 'Save and wear', skinSaved: 'Skin saved. This is how others will see you.', skinDelete: 'Delete', skinSurprise: 'Surprise me', confirmSkinDelete: 'Delete this skin?',
+  skinMain: 'Clothes colour', skinAccent: 'Second colour', skinPattern: 'Pattern', skinHat: 'Accessory', skinHatColor: 'Accessory colour', skinAnyColor: 'Another colour', skinVest: 'The vest always shows your side: blue or red.', skinsFull: 'You already have 12 skins. Delete one to save this one.', skinNoPreview: 'Could not load the preview. Check your connection.',
+  pattern_camo: 'Camouflage', pattern_plain: 'Plain', pattern_stripes: 'Stripes', pattern_checks: 'Checks', pattern_dots: 'Dots', pattern_zigzag: 'Zigzag', pattern_split: 'Halves',
+  hat_none: 'None', hat_crown: 'Crown', hat_horns: 'Horns', hat_halo: 'Halo', hat_ears: 'Ears', hat_mohawk: 'Mohawk', hat_antenna: 'Antennae',
 };
 export const STRINGS = { es, en };
 export type Lang = keyof typeof STRINGS;

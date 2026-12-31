@@ -25,6 +25,9 @@ export interface ComboView { hits: number; dmg: number; side: 0 | 1 }
 const COMBO_STAYS = 1300;
 const debugging = (): boolean => { try { return localStorage.getItem('fgmo.debug') === '1'; } catch { return false; } };
 
+/** Skins of the people in the room, by slot. */
+const worn = (): string[] => { const list: string[] = []; for (const p of session.view.get()?.players ?? []) list[p.slot] = p.skin; return list; };
+
 export function usePlay(mode: PlayMode) {
   const t = useT();
   const router = useIonRouter();
@@ -90,6 +93,7 @@ export function usePlay(mode: PlayMode) {
       if (cancelled) return;
       const from = online ? new OnlineSource((m) => session.sendInput(m)) : new LocalSource(fighters, level, mode === 'training' ? training.current : null, terms);
       const game = new Engine(place, from, stage, quality, chapter !== null && chapter.as !== 'cousin');
+      game.skins = online ? worn() : [settings.get().skin];
       // Waits for the first scene.
       if (chapter) game.paused = true;
       source.current = from; engine.current = game;
@@ -155,6 +159,9 @@ export function usePlay(mode: PlayMode) {
     if (!(from instanceof OnlineSource)) return;
     if (ready && phase === 'playing' && connection === 'CONNECTED') from.running = true; else from.stop();
   }, [ready, phase, connection]);
+
+  // A new match may have other people in the seats. During one nobody changes clothes, not even when the computer covers for someone.
+  useEffect(() => { if (online && ready && engine.current) engine.current.skins = worn(); }, [online, ready, match]);
 
   const over = online ? phase === 'over' : hud?.phase === 'over';
   useEffect(() => {

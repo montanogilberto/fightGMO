@@ -1,0 +1,33 @@
+.screen.skins { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-content: start; gap: 14px 28px; }
+.skins > header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.skins > header ion-button { margin: 0; }
+.skins-stage { position: sticky; top: 20px; align-self: start; height: min(72vh, 620px); border-radius: var(--app-radius-lg); overflow: hidden; background: radial-gradient(90% 60% at 50% 100%, #c2462c 0%, #571a28 55%, #2a161f 100%); }
+.skins-preview { position: absolute; inset: 0 0 76px; cursor: grab; touch-action: pan-y; }
+.skins-preview:active { cursor: grabbing; }
+.skins-preview canvas { display: block; }
+.skins-stage .center-loader { position: absolute; inset: 0 0 76px; pointer-events: none; }
+.skins-who { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 10px; padding: 10px; }
+.skins-who button { width: 56px; height: 56px; padding: 0; border: 3px solid transparent; border-radius: 14px; overflow: hidden; background: #140b10; cursor: pointer; }
+.skins-who button[aria-pressed='true'] { border-color: var(--ion-color-primary); }
+.skins-who img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.skins-tools { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.skins-tools h2 { margin: 0 0 8px; font-size: 16px; color: var(--app-muted); }
+.skins button:focus-visible, .swatch-any:focus-within { outline: 3px solid var(--ion-text-color); outline-offset: 2px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { position: relative; width: 44px; height: 44px; padding: 0; border: 3px solid var(--app-line); border-radius: 50%; cursor: pointer; }
+.swatch[aria-pressed='true'], .swatch-any.is-on { border-color: var(--ion-text-color); box-shadow: 0 0 0 3px var(--ion-color-primary); }
+.swatch-any { background: conic-gradient(#e5383b, #ffc53d, #2fb344, #12b5a5, #1f6feb, #7048e8, #f05fa8, #e5383b); box-sizing: border-box; }
+.swatch-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.skins-tools .picker-choices .picker-options { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.skin-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.skin-chip { position: relative; width: 78px; height: 78px; padding: 4px; border: 3px solid var(--app-line); border-radius: 14px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; color: var(--ion-text-color);
+  background: linear-gradient(var(--c, #2a161f) 0 24%, #0000 24%), linear-gradient(135deg, var(--a, #2a161f) 50%, var(--b, #2a161f) 50%); }
+.skin-chip[aria-pressed='true'] { border-color: var(--ion-color-primary); }
+.skin-chip small { position: absolute; inset: auto 0 0; padding: 2px 0; font-size: 12px; background: #140b10e0; border-radius: 0 0 10px 10px; }
+.skins-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.skins-actions ion-button { margin: 0; flex: 1 1 150px; }
+@media (max-width: 760px) {
+  .screen.skins { grid-template-columns: minmax(0, 1fr); }
+  .skins-stage { top: 0; z-index: 2; height: 44vh; }
+  .skins-who button { width: 48px; height: 48px; }
+}

@@ -1,6 +1,6 @@
 import { CloseCode, Room, ServerError, type Client } from '@colyseus/core';
 import {
-  CHARACTERS, CLOSE, Cpu, FPS, GameState, LEVELS, MAX_FRAMES_PER_MESSAGE, MAX_TEAM, PlayerState, characterOf, matchWinner, newBrawl, sideOf, stageOf, step, teamSizeOf,
+  CHARACTERS, CLOSE, Cpu, FPS, GameState, LEVELS, MAX_FRAMES_PER_MESSAGE, MAX_TEAM, PlayerState, characterOf, matchWinner, newBrawl, sideOf, skinOf, stageOf, step, teamSizeOf,
   type CharacterId, type CpuLevel, type Fight, type InviteMessage, type Phase, type Snapshot,
 } from '@fgmo/shared';
 import type { GameEnv } from '../env.ts';
@@ -22,7 +22,7 @@ const PATCH_EVERY = 6;
 export interface RoomDeps { env: GameEnv; invites: InviteService; quota: RoomQuota }
 /** Seat options are always written by app.ts, never by the browser: the public join routes are closed. */
 interface CreateOptions { stage?: unknown; size?: unknown; level?: unknown }
-interface JoinOptions { grant?: string; name?: string; character?: unknown; account?: Account | null }
+interface JoinOptions { grant?: string; name?: string; character?: unknown; skin?: unknown; account?: Account | null }
 
 export function cleanName(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') return fallback;
@@ -148,7 +148,7 @@ export class FightRoom extends Room<{ state: GameState }> {
     }
     const slot = this.freeSlots()[0]!;
     if (options.account) this.accounts.set(client.sessionId, options.account);
-    players.set(client.sessionId, new PlayerState({ slot, character: characterOf(options.character, slot), name: cleanName(options.account?.name || options.name, `Jugador ${slot + 1}`), host: first }));
+    players.set(client.sessionId, new PlayerState({ slot, character: characterOf(options.character, slot), skin: skinOf(options.skin), name: cleanName(options.account?.name || options.name, `Jugador ${slot + 1}`), host: first }));
     if (first) this.issueInvite();
     else if (!this.canInvite()) { this.openInvite = null; this.sendInvite({ status: 'used' }); }
   }

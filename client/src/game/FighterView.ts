@@ -27,7 +27,7 @@ export class FighterView {
   private readonly slot: number;
 
   private readonly echo: boolean;
-  constructor(id: CharacterId, slot: number, shadows: boolean, echo = false) { this.rig = new Rig(id, sideOf(slot), shadows, echo); this.slot = slot; this.echo = echo; }
+  constructor(id: CharacterId, slot: number, shadows: boolean, echo = false, skin = '') { this.rig = new Rig(id, sideOf(slot), shadows, echo, skin); this.slot = slot; this.echo = echo; }
 
   hit(strength: number): void { this.flash = 1; this.shake = strength; }
 

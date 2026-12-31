@@ -1,13 +1,13 @@
 /**
  * Drives the built game in real Chrome windows against a real server.
- *   npm run build && npx tsx e2e/run.ts <scenario>    scenarios: menus | versus | training | story | online | brawl | ki | previews
+ *   npm run build && npx tsx e2e/run.ts <scenario>    scenarios: menus | versus | training | story | online | brawl | skins | ki | previews
  */
 import { writeFileSync } from 'node:fs';
 import type { Page } from 'playwright-core';
 import { STAGES, keysFor, bitsFor, type Fight } from '../shared/src/index.ts';
 import { Run, at, fight, inFight, phone, portrait, shot, sleep } from './kit.ts';
 
-const SCENARIOS = ['menus', 'versus', 'training', 'online', 'previews', 'story', 'brawl', 'ki'];
+const SCENARIOS = ['menus', 'versus', 'training', 'online', 'previews', 'story', 'brawl', 'skins', 'ki'];
 const scenario = process.argv[2] ?? 'versus';
 const run = new Run(Number(process.env.E2E_PORT ?? 28500) + SCENARIOS.indexOf(scenario));
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) process.exitCode = 1; };
@@ -247,6 +247,35 @@ try {
     check(true, 'the story ends');
     const m = await run.page('phone', phone, { quality: 'low', volume: 0 }); await m.goto(`${run.url}/story/play`); await at(m, 'scene').waitFor(); for (let i = 0; i < 3; i++) await at(m, 'scene').tap(); await sleep(3000); await shot(m, 'story-phone');
     const v = await run.page('portrait', portrait, { quality: 'low', volume: 0 }); await v.goto(`${run.url}/story/play`); await at(v, 'scene').waitFor(); for (let i = 0; i < 3; i++) await at(v, 'scene').tap(); await sleep(3000); await shot(v, 'story-portrait');
+  }
+
+  if (scenario === 'skins') {
+    const ready = (p: Page) => p.waitForFunction(() => document.querySelector('[data-testid="skins-preview"]')?.getAttribute('data-status') === 'ready');
+    const saved = (p: Page) => p.evaluate(() => { const { skin, skins } = JSON.parse(localStorage.getItem('fgmo.settings')!) as { skin: string; skins: string[] }; return { skin, skins }; });
+    const a = await run.page('designer', {}, { character: 'gael', volume: 0 }); await a.goto(run.url); await at(a, 'menu-skins').click(); await ready(a);
+    await at(a, 'skin-create').click(); await at(a, 'color-main').locator('[aria-label="#7048e8"]').click(); await at(a, 'color-accent').locator('[aria-label="#f05fa8"]').click();
+    await at(a, 'pattern-zigzag').click(); await at(a, 'hat-horns').click(); await ready(a); await sleep(500); await shot(a, 'skins-editor');
+    await at(a, 'skin-save').click();
+    const mine = '7048e8-f05fa8-zigzag-horns-ffc53d';
+    check((await saved(a)).skin === mine, 'a skin is designed, saved and worn');
+    await at(a, 'skin-surprise').click(); check((await saved(a)).skins.length === 1, 'trying something else saves nothing');
+    await a.reload(); await ready(a); check(await at(a, 'skin-chip').count() === 2, 'it is still there after a reload');
+    // Each browser draws the skin of the other.
+    await a.goto(run.url); await at(a, 'menu-duel').click(); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
+    const code = (await at(a, 'invite-code').innerText()).replace(/\W/g, '');
+    const theirs = '2fb344-23262d-camo-mohawk-e5383b';
+    const b = await run.page('rival', {}, { character: 'gilbertito', volume: 0, skin: theirs, skins: [theirs] });
+    await b.goto(`${run.url}/join`); await b.locator('.ion-page:not(.ion-page-hidden) input:not([type=radio])').first().fill(code); await at(b, 'join').click();
+    await at(a, 'ready').waitFor(); await at(b, 'ready').click(); await at(a, 'ready').click(); await at(a, 'start').click();
+    await Promise.all([inFight(a), inFight(b)]); await sleep(600); await shot(a, 'skins-online-a'); await shot(b, 'skins-online-b');
+    for (const [who, p] of [['the designer', a], ['the rival', b]] as const) check((await p.evaluate(() => (window as any).fgmo.engine.skins.join())) === `${mine},${theirs}`, `${who} sees both skins`);
+    await a.close(); await b.close();
+    // Deleting the one being worn returns to the original.
+    const m = await run.page('phone', portrait, { character: 'gilbertito', volume: 0, skin: theirs, skins: [theirs] }); await m.goto(`${run.url}/skins`); await ready(m); await sleep(500); await shot(m, 'skins-phone');
+    check(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'it fits a phone');
+    await at(m, 'skin-delete').click(); await m.locator('ion-toast').getByRole('button').last().click(); await at(m, 'skin-create').waitFor();
+    check((await saved(m)).skin === '' && (await saved(m)).skins.length === 0, 'a deleted skin is no longer worn');
+    const s = await run.page('story', {}, { character: 'gael', volume: 0, skin: mine, skins: [mine] }); await s.goto(`${run.url}/story/play`); await at(s, 'scene').waitFor(); for (let i = 0; i < 3; i++) await at(s, 'scene').click(); await sleep(3000); await shot(s, 'skins-story');
   }
 
   if (scenario === 'previews') {

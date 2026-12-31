@@ -13,6 +13,7 @@ import OptionsPage from './pages/game/OptionsPage';
 import PlayPage from './pages/game/PlayPage';
 import StoryPage from './pages/game/StoryPage';
 import MovesPage from './pages/game/MovesPage';
+import SkinsPage from './pages/game/SkinsPage';
 import { useStore } from './utils/store';
 import { useNotify } from './utils/useNotify';
 
@@ -63,6 +64,7 @@ export function App() {
           <Route path="/story" element={<StoryPage />} />
           <Route path="/story/play" element={<PlayPage mode="story" />} />
           <Route path="/moves" element={<MovesPage />} />
+          <Route path="/skins" element={<SkinsPage />} />
           <Route path="/how-to-play" element={<HowToPlayPage />} />
           <Route path="/options" element={<OptionsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

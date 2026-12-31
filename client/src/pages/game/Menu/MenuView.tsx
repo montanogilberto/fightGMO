@@ -1,5 +1,5 @@
 import { IonButton, IonContent, IonIcon, IonPage } from '@ionic/react';
-import { barbell, book, flash, gameController } from 'ionicons/icons';
+import { barbell, book, colorPalette, flash, gameController } from 'ionicons/icons';
 import { FullscreenButton } from '../../../components/FullscreenButton';
 import { Loader } from '../../../components/Loader';
 import { useMenu } from './MenuLogic';
@@ -22,6 +22,7 @@ export function MenuView() {
             <IonButton expand="block" size="large" color="light" onClick={() => vm.prepare('duel')} data-testid="menu-duel"><IonIcon slot="start" icon={gameController} aria-hidden="true" />{t('duel')}</IonButton>
             <IonButton expand="block" size="large" color="light" onClick={() => vm.prepare('brawl')} data-testid="menu-brawl"><IonIcon slot="start" icon={flash} aria-hidden="true" />{t('brawl')}</IonButton>
             <IonButton expand="block" size="large" fill="outline" onClick={() => vm.prepare('training')} data-testid="menu-training"><IonIcon slot="start" icon={barbell} aria-hidden="true" />{t('training')}</IonButton>
+            <IonButton expand="block" size="large" fill="outline" onClick={() => vm.go('/skins')} data-testid="menu-skins"><IonIcon slot="start" icon={colorPalette} aria-hidden="true" />{t('skins')}</IonButton>
             <IonButton expand="block" fill="outline" onClick={() => vm.go('/join')} data-testid="menu-code">{t('haveCode')}</IonButton>
             <div className="menu-row">
               <IonButton fill="outline" onClick={() => vm.go('/how-to-play')}>{t('how')}</IonButton>

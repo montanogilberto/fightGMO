@@ -1,6 +1,7 @@
 export * from './characters.ts';
 export * from './rules.ts';
 export * from './stages.ts';
+export * from './skin.ts';
 export * from './move.ts';
 export * from './moves.ts';
 export * from './fight.ts';
