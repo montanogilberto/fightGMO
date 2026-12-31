@@ -32,7 +32,8 @@ function SessionNavigator() {
   useEffect(() => {
     if (!phase || (filling && alone)) return;
     if (filling) notify.say('rivalArrived');
-    const target = phase === 'lobby' ? '/lobby' : '/play';
+    const target = phase !== 'lobby' ? '/play' : session.quick && alone ? '/versus' : '/lobby';
+    if (target !== '/versus') session.quick = false; // from here on the room is on screen
     if (pathname !== target) router.push(target, 'root', 'replace');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, pathname, alone]);

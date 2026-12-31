@@ -1,11 +1,12 @@
 import { CloseCode, Room, ServerError, type Client } from '@colyseus/core';
 import {
   CHARACTERS, CLOSE, Cpu, FPS, GameState, LEVELS, MAX_FRAMES_PER_MESSAGE, MAX_TEAM, PlayerState, characterOf, matchWinner, newBrawl, sideOf, skinOf, stageOf, step, teamSizeOf,
-  type CharacterId, type CpuLevel, type Fight, type InviteMessage, type Phase, type Snapshot,
+  type CharacterId, type CpuLevel, type Fight, type InviteMessage, type Phase, type Snapshot, type StageId, type TeamSize,
 } from '@fgmo/shared';
 import type { GameEnv } from '../env.ts';
 import type { Account } from '../identity.ts';
 import type { InviteService } from '../InviteService.ts';
+import { placeOf, type MatchReport, type Platform } from '../Platform.ts';
 import type { RoomQuota } from '../RoomQuota.ts';
 import { InputQueue } from '../InputQueue.ts';
 import { voiceServers, voiceSignalOf, voiceStateOf } from '../voice.ts';
@@ -18,11 +19,13 @@ const SNAPSHOT_EVERY = 2;
 /** With more fighters each one weighs more, so it travels less often. */
 const BRAWL_SNAPSHOT_EVERY = 3;
 const PATCH_EVERY = 6;
+/** The platform forgets a match it has not heard of for 90 seconds. */
+const REPORT_TICKS = 30 * FPS;
 
-export interface RoomDeps { env: GameEnv; invites: InviteService; quota: RoomQuota }
+export interface RoomDeps { env: GameEnv; invites: InviteService; quota: RoomQuota; platform: Platform | null }
 /** Seat options are always written by app.ts, never by the browser: the public join routes are closed. */
 interface CreateOptions { stage?: unknown; size?: unknown; level?: unknown }
-interface JoinOptions { grant?: string; name?: string; character?: unknown; skin?: unknown; account?: Account | null }
+interface JoinOptions { grant?: string; name?: string; character?: unknown; skin?: unknown; account?: Account | null; /** Who this is for the platform, when they come from it. */ pass?: string | null }
 
 export function cleanName(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') return fallback;
@@ -60,6 +63,13 @@ export class FightRoom extends Room<{ state: GameState }> {
   private readonly accounts = new Map<string, Account>();
   /** Session ids whose screen still has to show the fight. */
   private readonly loading = new Set<string>();
+  /** Session id -> pass of the platform. Never synchronized to clients. */
+  private readonly passes = new Map<string, string>();
+  /** What the platform knows, and since when. '' = nothing. */
+  private reported = '';
+  private reportedTick = 0;
+  /** The message to the platform on its way: one at a time, so an old one never arrives after the end. */
+  private telling: Promise<void> | null = null;
   private closing = false;
 
   override onCreate(options: CreateOptions): void {
@@ -148,7 +158,11 @@ export class FightRoom extends Room<{ state: GameState }> {
     }
     const slot = this.freeSlots()[0]!;
     if (options.account) this.accounts.set(client.sessionId, options.account);
-    players.set(client.sessionId, new PlayerState({ slot, character: characterOf(options.character, slot), skin: skinOf(options.skin), name: cleanName(options.account?.name || options.name, `Jugador ${slot + 1}`), host: first }));
+    // Strangers can meet through the platform: there it says the names, never the players.
+    const given = this.deps.platform !== null && Boolean(options.pass || this.hostPass);
+    if (options.pass && this.deps.platform) this.passes.set(client.sessionId, options.pass);
+    const unnamed = `Jugador ${slot + 1}`;
+    players.set(client.sessionId, new PlayerState({ slot, character: characterOf(options.character, slot), skin: skinOf(options.skin), name: given ? unnamed : cleanName(options.account?.name || options.name, unnamed), host: first }));
     if (first) this.issueInvite();
     else if (!this.canInvite()) { this.openInvite = null; this.sendInvite({ status: 'used' }); }
   }
@@ -186,6 +200,7 @@ export class FightRoom extends Room<{ state: GameState }> {
     if (!p || this.closing) return;
     this.state.players.delete(client.sessionId);
     this.accounts.delete(client.sessionId);
+    this.passes.delete(client.sessionId);
     this.stopWaiting(client);
 
     if (this.state.phase === 'lobby') {
@@ -206,6 +221,8 @@ export class FightRoom extends Room<{ state: GameState }> {
 
   override onDispose(): void {
     this.deps.quota.close(this.roomId);
+    const { platform } = this.deps;
+    if (platform && this.reported) void Promise.resolve(this.telling).then(() => platform.end(this.roomId));
     this.deps.invites.cancel(this.roomId);
   }
 
@@ -229,9 +246,13 @@ export class FightRoom extends Room<{ state: GameState }> {
       s.countdown = ends.length ? Math.max(0, (Math.min(...ends) - s.tick) / FPS) : 0;
     }
 
-    if (this.openInvite !== null && this.deps.invites.hasExpired(this.openInvite)) this.cancelInvite('expired');
+    if (this.openInvite !== null && this.deps.invites.hasExpired(this.openInvite)) {
+      // From the platform people join without seeing the code, so there is always one that works.
+      if (this.hostPass && this.canInvite()) this.issueInvite(); else this.cancelInvite('expired');
+    }
+    if (s.tick % FPS === 0) this.tellPlatform();
     const { lobbyMaxMinutes, sessionMaxMinutes } = this.deps.env;
-    if ((s.phase === 'lobby' && s.tick - this.lobbySinceTick > lobbyMaxMinutes * 60 * FPS) || s.tick > sessionMaxMinutes * 60 * FPS) {
+    if ((s.phase === 'lobby' && !this.hostPass /* fighting the computer meanwhile */ && s.tick - this.lobbySinceTick > lobbyMaxMinutes * 60 * FPS) || s.tick > sessionMaxMinutes * 60 * FPS) {
       this.close(CLOSE.sessionExpired);
       return;
     }
@@ -313,6 +334,37 @@ export class FightRoom extends Room<{ state: GameState }> {
     this.setPhase('lobby');
     if (this.canInvite()) this.issueInvite();
   }
+
+  // ---------------------------------------------------------------- platform
+
+  private get hostPass(): string | undefined {
+    for (const [key, p] of this.state.players) if (p.host) return this.passes.get(key);
+    return undefined;
+  }
+
+  /** Looked at every second; sent when something changed, and now and then so the platform knows it goes on. */
+  private tellPlatform(): void {
+    const { platform } = this.deps;
+    if (!platform || this.closing || this.telling) return;
+    const s = this.state;
+    const host = this.hostPass;
+    if (!host) {
+      if (this.reported) { this.reported = ''; this.tell(platform.end(this.roomId)); }
+      return;
+    }
+    const match: MatchReport = {
+      session: this.roomId, host, guests: [...this.passes.values()].filter((pass) => pass !== host),
+      code: this.canInvite() ? this.openInvite : null, players: s.players.size, max: this.maxClients, place: placeOf(s.size as TeamSize, s.stage as StageId),
+    };
+    const text = JSON.stringify(match);
+    if (text === this.reported && s.tick - this.reportedTick < REPORT_TICKS) return;
+    this.reported = text;
+    this.reportedTick = s.tick;
+    this.tell(platform.report(match).then((nicks) => {
+      for (const [key, pass] of this.passes) { const p = s.players.get(key); if (p && nicks[pass]) p.name = nicks[pass]; }
+    }));
+  }
+  private tell(message: Promise<void>): void { this.telling = message.finally(() => { this.telling = null; }); }
 
   // ---------------------------------------------------------------- players & invitations
 

@@ -4,6 +4,7 @@ import type { CharacterId, CpuLevel, StageId, TeamSize } from '@fgmo/shared';
 import { createRoom } from '../../../api/roomsApi';
 import { useT } from '../../../i18n/useT';
 import { session } from '../../../net/GameSession';
+import { platformPass } from '../../../utils/platform';
 import { settings, updateSettings } from '../../../utils/settings';
 import { useStore } from '../../../utils/store';
 import { useNotify } from '../../../utils/useNotify';
@@ -37,10 +38,15 @@ export function useMenu() {
   const enter = async (goal: Goal) => {
     if (busy || restoring) return;
     updateSettings({ character });
-    if (goal === 'training' || goal === 'versus') { router.push(`/${goal}`); return; }
+    // From the menu, a room stays open during the fight so its people can join. On its own, the game doesn't need one.
+    const quick = goal === 'versus';
+    if (goal === 'training' || (quick && !platformPass())) { router.push(`/${goal}`); return; }
     const brawl = goal === 'brawl';
     setBusy(goal);
-    try { await session.join(await createRoom({ name: values.name.trim(), character, skin: values.skin, stage: values.stage, ...(brawl && { size: values.size, level: values.level }) })); } catch (e) { notify.error(e); } finally { setBusy(null); }
+    try { await session.join(await createRoom({ name: values.name.trim(), character, skin: values.skin, stage: values.stage, ...(brawl && { size: values.size, level: values.level }) }), quick); } catch (e) {
+      notify.error(e);
+      if (quick) router.push('/versus'); // nobody can join, but the computer is always there
+    } finally { setBusy(null); }
   };
   return {
     t, busy, restoring, wizard, enter, lang: values.lang, character, rival: values.rival, level: values.level, stage: values.stage, size: values.size,

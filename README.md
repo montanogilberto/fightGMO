@@ -80,6 +80,17 @@ Los lugares pares son el equipo azul y los nones el rojo ([`sideOf`](shared/src/
 
 En línea, el navegador muestra tu golpe en el siguiente cuadro sin esperar a la red. Cuando llega la versión del servidor, regresa a ella y repite lo que faltaba (*rollback*, en [`sources.ts`](client/src/game/sources.ts)). El servidor siempre decide.
 
+## Menú manuGames
+
+El [menú manuGames](https://github.com/montanogilberto/manuGames) tiene lo social: amigos, sala, chat y voz. Este juego solo le avisa de las partidas en línea de quienes llegaron desde él, con el mismo contrato que los demás juegos. Se activa con `PLATFORM_URL` y `PLATFORM_KEY`; sin ellas, el servidor no avisa nada.
+
+- El menú abre el juego con `#mg=BOLETO`. El cliente ([`platform.ts`](client/src/utils/platform.ts)) lo quita de la dirección, lo guarda en la pestaña y lo manda al crear o entrar a una sala. El servidor nunca lo comparte con los demás jugadores.
+- El servidor ([`Platform.ts`](server/src/Platform.ts)) avisa cuando algo cambia (lo revisa cada segundo), cada 30 s y al terminar. Si el menú no responde, la pelea sigue igual.
+- **Jugar** abre además una sala: mientras peleas contra la computadora, alguien del menú puede entrar y los dos pasan a la sala. El código es `null` durante una pelea en línea, porque no se entra a la mitad.
+- Los nombres son los apodos del menú. En una sala abierta desde el menú nadie muestra un nombre escrito a mano; quien entra sin boleto sale como «Jugador 2».
+- El chat de voz del juego se oculta: la voz del menú sigue durante la pelea.
+- La historia, el entrenamiento y las peleas sin sala corren en el navegador, así que no se avisan.
+
 ## Agregar un peleador
 
 Con `nuevo` como ejemplo de identificador:
@@ -106,7 +117,7 @@ npm test
 npm run build
 ```
 
-Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|brawl|skins>` lo juega en Chrome y guarda imágenes en `e2e/artifacts/`. `npx tsx e2e/gallery.ts gael` dibuja todas las poses de un peleador, y `npx tsx e2e/run.ts previews` vuelve a tomar las fotos de los escenarios. `npx tsx e2e/run.ts scenes gael 5` fotografía cada línea de un capítulo de la historia.
+Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|brawl|skins|platform>` lo juega en Chrome y guarda imágenes en `e2e/artifacts/`. `npx tsx e2e/gallery.ts gael` dibuja todas las poses de un peleador, y `npx tsx e2e/run.ts previews` vuelve a tomar las fotos de los escenarios. `npx tsx e2e/run.ts scenes gael 5` fotografía cada línea de un capítulo de la historia.
 
 ## Publicar
 

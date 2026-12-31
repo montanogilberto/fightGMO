@@ -1,13 +1,14 @@
 /**
  * Drives the built game in real Chrome windows against a real server.
- *   npm run build && npx tsx e2e/run.ts <scenario>    scenarios: menus | versus | training | story | online | brawl | skins | ki | previews
+ *   npm run build && npx tsx e2e/run.ts <scenario>    scenarios: menus | versus | training | story | online | brawl | skins | ki | platform | previews
  */
 import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import type { Page } from 'playwright-core';
 import { STAGES, keysFor, bitsFor, type Fight } from '../shared/src/index.ts';
 import { Run, at, fight, inFight, phone, portrait, shot, sleep } from './kit.ts';
 
-const SCENARIOS = ['menus', 'versus', 'training', 'online', 'previews', 'story', 'brawl', 'skins', 'ki'];
+const SCENARIOS = ['menus', 'versus', 'training', 'online', 'previews', 'story', 'brawl', 'skins', 'ki', 'platform'];
 const scenario = process.argv[2] ?? 'versus';
 const run = new Run(Number(process.env.E2E_PORT ?? 28500) + SCENARIOS.indexOf(scenario));
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); if (!ok) process.exitCode = 1; };
@@ -24,7 +25,16 @@ const command = (p: Page, ...cmds: (string | number)[]) => p.evaluate((steps) =>
   input.sample = () => { if (i < steps.length) return steps[i++]; input.sample = original; done(); return 0; };
 }), cmds.flatMap((c) => (typeof c === 'number' ? Array<number>(c).fill(0) : keysFor(c).flatMap(([dir, btn]) => { const bits = bitsFor(dir, btn, 0); return [bits, bits]; }))));
 
-await run.open(scenario === 'online' ? { SIMULATE_LATENCY_MS: '80', LOAD_SECONDS: '40' } : {});
+/** Stands for the server of the manuGames menu, which names whoever comes from it. */
+const [HOST, GUEST] = ['h'.repeat(24), 'g'.repeat(24)];
+const told: { path: string; code?: string | null; players?: number }[] = [];
+const menu = createServer((req, res) => {
+  let text = '';
+  req.on('data', (d) => { text += d; }).on('end', () => { told.push({ path: req.url!, ...JSON.parse(text) as object }); res.setHeader('Content-Type', 'application/json').end(JSON.stringify({ nicks: { [HOST]: 'Jaguar Veloz 27', [GUEST]: 'Lobo Audaz 31' } })); });
+});
+if (scenario === 'platform') await new Promise<void>((r) => menu.listen(28490, r));
+
+await run.open(scenario === 'platform' ? { PLATFORM_URL: 'http://127.0.0.1:28490', PLATFORM_KEY: 'only-for-automated-tests-1234' } : scenario === 'online' ? { SIMULATE_LATENCY_MS: '80', LOAD_SECONDS: '40' } : {});
 try {
   if (scenario === 'menus') {
     const p = await run.page('menu');
@@ -284,6 +294,28 @@ try {
     const s = await run.page('story', {}, { character: 'gael', volume: 0, skin: mine, skins: [mine] }); await s.goto(`${run.url}/story/play`); await at(s, 'scene').waitFor(); for (let i = 0; i < 3; i++) await at(s, 'scene').click(); await sleep(3000); await shot(s, 'skins-story');
   }
 
+  if (scenario === 'platform') {
+    const heard = async (what: string, test: (m: (typeof told)[number]) => boolean) => { const end = Date.now() + 8000; while (!told.length || !test(told.at(-1)!)) { if (Date.now() > end) { check(false, what); return; } await sleep(50); } check(true, what); };
+    const a = await run.page('from the menu', {}, { name: 'Mi nombre real', quality: 'low' });
+    await a.goto(`${run.url}/#mg=${HOST}`); await at(a, 'menu-play').waitFor();
+    check(!a.url().includes(HOST), 'the pass leaves the address');
+    await at(a, 'menu-play').click(); await inFight(a, 'intro'); check(new URL(a.url()).pathname === '/versus', 'one tap starts a fight, also from the menu');
+    await heard('and the menu knows others can join', (m) => !!m.code && m.players === 1);
+    await a.reload(); await inFight(a, 'intro'); await a.waitForFunction(() => sessionStorage.getItem('fgmo.reconnect') !== null); await sleep(1500);
+    await a.keyboard.press('Escape'); await at(a, 'to-menu').click(); await at(a, 'menu-play').waitFor(); await sleep(500);
+    check(new URL(a.url()).pathname === '/', 'leaving returns to the first screen, not to a room never seen');
+    await heard('and the menu hears that it ended', (m) => m.path === '/api/games/end');
+    await at(a, 'menu-play').click(); await inFight(a, 'intro'); await heard('a new match is open', (m) => !!m.code);
+    const b = await run.page('guest', portrait, { name: 'Otro nombre', quality: 'low' });
+    await b.goto(`${run.url}/join/${told.at(-1)!.code}#mg=${GUEST}`); await at(b, 'join').waitFor(); await sleep(300); await shot(b, 'platform-join');
+    check(await at(b, 'name-input').count() === 0, 'the name is not asked');
+    await at(b, 'join').click(); await at(a, 'ready').waitFor(); await at(b, 'ready').waitFor();
+    await at(a, 'seat-1').getByText('Lobo Audaz 31').waitFor(); await at(b, 'seat-0').getByText('Jaguar Veloz 27').waitFor(); check(true, 'both see the nicknames of the menu'); await shot(a, 'platform-lobby'); await shot(b, 'platform-lobby-phone');
+    check(await at(a, 'voice').count() === 0, 'the voice chat is the one of the menu');
+    await at(b, 'ready').click(); await at(a, 'ready').click(); await at(a, 'start').click(); await Promise.all([inFight(a), inFight(b)]); await shot(a, 'platform-fight');
+    await heard('nobody can enter in the middle', (m) => m.code === null && m.players === 2);
+  }
+
   if (scenario === 'previews') {
     // The pictures of the stages in the menus.
     const p = await run.page('previews', { viewport: { width: 800, height: 600 } }, { quality: 'high' });
@@ -298,4 +330,4 @@ try {
   check(run.errors.length === 0, `no errors in the console ${run.errors.join(' | ')}`);
 } catch (e) {
   console.error('FAIL ', e); process.exitCode = 1;
-} finally { await run.close(); }
+} finally { await run.close(); menu.close(); }

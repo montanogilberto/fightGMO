@@ -204,8 +204,9 @@ export function usePlay(mode: PlayMode) {
   const press = useCallback((btn: number, on: boolean) => engine.current?.input.press(btn, on), []);
   /** Against the computer while the room waits for a rival. */
   const inRoom = mode === 'versus' && view !== null;
-  const exitLabel: StringKey = told ? 'toStory' : inRoom ? 'toLobby' : 'toMenu';
+  const exitLabel: StringKey = told ? 'toStory' : inRoom && !session.quick ? 'toLobby' : 'toMenu';
   const leave = () => {
+    if (inRoom && session.quick) { setLeaving(true); void session.leave().then(() => router.push('/', 'back', 'replace')); return; }
     if (!online) { router.push(told ? '/story' : inRoom ? '/lobby' : '/', 'back', 'replace'); return; }
     setLeaving(true); void session.leave();
   };

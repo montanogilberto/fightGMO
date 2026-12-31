@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom';
 import { redeemInvite } from '../../../api/roomsApi';
 import { useT } from '../../../i18n/useT';
 import { session } from '../../../net/GameSession';
+import { platformPass } from '../../../utils/platform';
 import { settings, updateSettings } from '../../../utils/settings';
 import { useStore } from '../../../utils/store';
 import { useNotify } from '../../../utils/useNotify';
@@ -27,11 +28,11 @@ export function useJoin() {
   const join = async () => {
     if (busy) return;
     setBusy(true);
-    updateSettings({ name: name.trim() });
+    if (!platformPass()) updateSettings({ name: name.trim() });
     try { await session.join(await redeemInvite(token ?? code, name.trim(), character, settings.get().skin)); updateSettings({ character }); } catch (e) { notify.error(e); } finally { setBusy(false); }
   };
   return {
-    t, busy, code, name, character, setCharacter: (c: CharacterId) => updateSettings({ character: c }), invited: token !== undefined, canJoin: token !== undefined || code.length === CODE_LENGTH,
+    t, busy, code, name, character, setCharacter: (c: CharacterId) => updateSettings({ character: c }), invited: token !== undefined, /** The menu gives the name. */ named: platformPass() !== null, canJoin: token !== undefined || code.length === CODE_LENGTH,
     setName, setCode: (v: string) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH)), join, back: () => router.push('/', 'back', 'replace'),
   };
 }
