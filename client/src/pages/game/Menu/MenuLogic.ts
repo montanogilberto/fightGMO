@@ -37,7 +37,7 @@ export function useMenu() {
     if (wizard.goal === 'training') { router.push('/training'); return; }
     const brawl = wizard.goal === 'brawl';
     setBusy(true);
-    try { await session.join(await createRoom({ name: values.name.trim(), character, stage: values.stage, ...(brawl && { size: values.size, level: values.level }) })); } catch (e) {
+    try { await session.join(await createRoom({ name: values.name.trim(), character, skin: values.skin, stage: values.stage, ...(brawl && { size: values.size, level: values.level }) })); } catch (e) {
       notify.error(e);
       // Without a room nobody can join, but the computer is always there.
       if (!brawl) router.push('/versus');

@@ -35,6 +35,8 @@ export class FightEngine {
   /** After each drawn frame. */
   onFrame: ((fight: Fight) => void) | null = null;
   paused = false;
+  /** Skin of each slot; the computer wears the original. */
+  skins: readonly string[] = [];
 
   private readonly echo: boolean;
   private readonly source: Source;
@@ -136,7 +138,7 @@ export class FightEngine {
 
   /** Films a line of the story; `null` goes back to the fight. */
   film(shot: Shot | null): void {
-    if (shot) (this.cinema ??= new Cinema(this.scene, this.camera, this.quality.shadow > 0)).cut(shot);
+    if (shot) (this.cinema ??= new Cinema(this.scene, this.camera, this.quality.shadow > 0, this.skins[0] ?? '')).cut(shot);
     else if (this.cinema) { this.cinema.dispose(); this.cinema = null; this.pass.scene = this.scene; this.cameraReady = false; }
     this.views?.forEach((v) => { v.rig.root.visible = !shot; });
     this.trails.forEach((t) => { t.mesh.visible = !shot; });
@@ -154,7 +156,7 @@ export class FightEngine {
   }
 
   private cast(fight: Fight): FighterView[] {
-    const who = fight.p.map((p) => p.c).join();
+    const who = fight.p.map((p, i) => `${p.c} ${this.skins[i] ?? ''}`).join();
     if (this.views && who === this.who) return this.views;
     this.views?.forEach((v) => { this.scene.remove(v.rig.root); v.dispose(); });
     this.who = who;
@@ -163,7 +165,7 @@ export class FightEngine {
       const mark = new Mesh(new RingGeometry(size - 0.07, size, 40), new MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false }));
       mark.rotation.x = -Math.PI / 2; this.marks.push(mark); this.scene.add(mark);
     }
-    this.views = fight.p.map((f, slot) => { const v = new FighterView(f.c as CharacterId, slot, this.quality.shadow > 0, this.echo && slot === 1); this.scene.add(v.rig.root); return v; });
+    this.views = fight.p.map((f, slot) => { const v = new FighterView(f.c as CharacterId, slot, this.quality.shadow > 0, this.echo && slot === 1, this.skins[slot]); this.scene.add(v.rig.root); return v; });
     return this.views;
   }
 

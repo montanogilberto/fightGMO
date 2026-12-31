@@ -20,6 +20,6 @@ async function post<T>(path: string, body: object): Promise<T> {
   return data;
 }
 
-export const createRoom = (room: { name: string; character: CharacterId; stage: StageId; /** Fighters on each side. */ size?: TeamSize; /** Of the computer, in the free seats of a brawl. */ level?: CpuLevel }) => post<SeatReservation>('/api/rooms', room);
+export const createRoom = (room: { name: string; character: CharacterId; skin: string; stage: StageId; /** Fighters on each side. */ size?: TeamSize; /** Of the computer, in the free seats of a brawl. */ level?: CpuLevel }) => post<SeatReservation>('/api/rooms', room);
 /** `invite` is the token of a link/QR or the typed code. */
-export const redeemInvite = (invite: string, name: string, character: CharacterId) => post<SeatReservation>('/api/invites/redeem', { invite, name, character });
+export const redeemInvite = (invite: string, name: string, character: CharacterId, skin: string) => post<SeatReservation>('/api/invites/redeem', { invite, name, character, skin });

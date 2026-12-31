@@ -27,6 +27,7 @@ npm run play
 - **Pelear:** abre una sala con QR, enlace o código. Si estás solo, peleas contra la computadora (tres dificultades) y la sala sigue abierta; cuando entra un rival, regresas a la sala para pelear en línea, con chat de voz, revancha y regreso a la misma pelea si se corta la conexión. Sin servidor, vas directo contra la computadora.
 - **Historia:** seis capítulos para Gael y seis para Gilbertito, con escenas actuadas en 3D y con voz entre pelea y pelea. Continúa el final de superGMO: alguien copió cómo pelean los primos. Los rivales se hacen más difíciles; después de dos derrotas puedes pedir uno más fácil. El avance se guarda en el dispositivo. En español hablan voces grabadas (`client/src/assets/voices/README.md` explica cómo repetirlas al cambiar un texto) y en inglés la voz del dispositivo; el texto solo aparece si se activan los subtítulos o si no hay sonido. Los diálogos están en `client/src/story/es.ts` y `en.ts`, cómo se filma cada línea en `client/src/story/shots.ts` y `client/src/game/Cinema.ts`, y los rivales de cada capítulo en `client/src/story/index.ts`.
 - **Batalla campal (N contra N):** de 2 contra 2 a 4 contra 4. Un solo enlace llena la sala, cada quien elige su lado y la computadora pelea en los lugares libres, así que también se puede jugar solo. Si alguien pierde la conexión o se va, la computadora lo cubre y los demás siguen.
+- **Crea tu skin:** colores, estampado y accesorio sobre cualquier peleador, con vista previa en 3D. Se guardan hasta 12 en el dispositivo y todos en la sala ven la que llevas puesta. Una skin es un código corto con opciones de una lista ([`skin.ts`](shared/src/skin.ts)), nunca texto ni imágenes, y el servidor lo revisa. El chaleco siempre muestra el lado, azul o rojo.
 - **Entrenamiento:** el rival se queda de pie, se agacha, bloquea o pelea. Muestra inicio, ventaja y daño de cada golpe, y lo que vas presionando.
 
 ## Controles
@@ -103,7 +104,7 @@ npm test
 npm run build
 ```
 
-Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|brawl>` lo juega en Chrome y guarda imágenes en `e2e/artifacts/`. `npx tsx e2e/gallery.ts gael` dibuja todas las poses de un peleador, y `npx tsx e2e/run.ts previews` vuelve a tomar las fotos de los escenarios. `npx tsx e2e/run.ts scenes gael 5` fotografía cada línea de un capítulo de la historia.
+Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|brawl|skins>` lo juega en Chrome y guarda imágenes en `e2e/artifacts/`. `npx tsx e2e/gallery.ts gael` dibuja todas las poses de un peleador, y `npx tsx e2e/run.ts previews` vuelve a tomar las fotos de los escenarios. `npx tsx e2e/run.ts scenes gael 5` fotografía cada línea de un capítulo de la historia.
 
 ## Publicar
 

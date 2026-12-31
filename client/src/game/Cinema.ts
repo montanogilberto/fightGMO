@@ -7,7 +7,7 @@ import { Rig } from './rig';
 const VIOLET = new Color(0x9a4dff);
 const WHITE = new Color(0xffffff);
 /** Standing at ease, arms down. */
-const EASE: Pose = { hip: [0, 0.87, 0], tilt: 0, yaw: 0, roll: 0, twist: 0, lean: 0.02, side: 0, nod: 0, hL: t(0.05, -0.14, -0.27), hR: t(0.05, -0.14, 0.27), fL: g(0.05, 0, -0.14, 0, 0.16), fR: g(-0.05, 0, 0.14, 0, -0.16) };
+export const EASE: Pose = { hip: [0, 0.87, 0], tilt: 0, yaw: 0, roll: 0, twist: 0, lean: 0.02, side: 0, nod: 0, hL: t(0.05, -0.14, -0.27), hR: t(0.05, -0.14, 0.27), fL: g(0.05, 0, -0.14, 0, 0.16), fR: g(-0.05, 0, 0.14, 0, -0.16) };
 type Arms = Pick<Pose, 'hL' | 'hR'> & { lean?: number; side?: number };
 /** What the hands do while speaking; they go up to it and come back, in time with the voice. */
 const GESTURES: readonly Arms[] = [
@@ -33,10 +33,10 @@ class Actor {
   private readonly head = new Vector3();
   readonly id: string;
   readonly copy: boolean;
-  constructor(id: Shot['hero'], role: Role, shadows: boolean) {
+  constructor(id: Shot['hero'], role: Role, shadows: boolean, skin: string) {
     this.id = id; this.copy = role === 'echo';
     // Blue for the hero and red for the cousin, as in the fight.
-    this.rig = new Rig(id, role === 'hero' ? 0 : 1, shadows, this.copy);
+    this.rig = new Rig(id, role === 'hero' ? 0 : 1, shadows, this.copy, skin);
     this.root = this.rig.root;
   }
   eyes(): Vector3 { return this.rig.eyes(this.head); }
@@ -92,13 +92,14 @@ export class Cinema {
   private readonly stage: Scene;
   private readonly camera: PerspectiveCamera;
   private readonly shadows: boolean;
+  private readonly skin: string;
   private readonly actors = new Map<Role, Actor>();
   private space: Space | null = null;
   private shot: Shot | null = null;
   private since = 0;
   private time = 0;
 
-  constructor(stage: Scene, camera: PerspectiveCamera, shadows: boolean) { this.stage = this.scene = stage; this.camera = camera; this.shadows = shadows; }
+  constructor(stage: Scene, camera: PerspectiveCamera, shadows: boolean, skin: string) { this.stage = this.scene = stage; this.camera = camera; this.shadows = shadows; this.skin = skin; }
 
   cut(shot: Shot): void {
     this.shot = shot; this.since = 0;
@@ -108,7 +109,7 @@ export class Cinema {
       if (!shot.cast.includes(role)) { if (now) now.root.visible = false; continue; }
       if (now?.id === id) continue;
       if (now) { this.stage.remove(now.root); now.rig.dispose(); }
-      const actor = new Actor(id, role, this.shadows);
+      const actor = new Actor(id, role, this.shadows, role === 'hero' ? this.skin : '');
       this.actors.set(role, actor); this.stage.add(actor.root);
     }
     this.scene = shot.set === 'stage' ? this.stage : (this.space ??= new Space()).scene;

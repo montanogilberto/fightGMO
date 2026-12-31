@@ -11,6 +11,8 @@ export const PlayerState = schema({
   slot: t.uint8(),
   name: t.string(),
   character: t.string().default('gael'),
+  /** Code of the skin the player designed; '' = original. See skin.ts. */
+  skin: t.string().default(''),
   host: t.boolean().default(false),
   /** In the lobby: wants to start. After a match: wants another. */
   ready: t.boolean().default(false),

@@ -28,7 +28,7 @@ export function useJoin() {
     if (busy) return;
     setBusy(true);
     updateSettings({ name: name.trim() });
-    try { await session.join(await redeemInvite(token ?? code, name.trim(), character)); updateSettings({ character }); } catch (e) { notify.error(e); } finally { setBusy(false); }
+    try { await session.join(await redeemInvite(token ?? code, name.trim(), character, settings.get().skin)); updateSettings({ character }); } catch (e) { notify.error(e); } finally { setBusy(false); }
   };
   return {
     t, busy, code, name, character, setCharacter: (c: CharacterId) => updateSettings({ character: c }), invited: token !== undefined, canJoin: token !== undefined || code.length === CODE_LENGTH,
