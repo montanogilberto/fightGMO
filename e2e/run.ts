@@ -30,21 +30,27 @@ try {
     const p = await run.page('menu');
     await p.goto(run.url);
     await at(p, 'menu-duel').waitFor(); await shot(p, 'menu');
-    await at(p, 'menu-duel').click();
-    await at(p, 'character-gilbertito').click(); await shot(p, 'menu-character'); await at(p, 'wizard-next').click();
+    // One tap, with nothing chosen before.
+    await at(p, 'menu-play').click(); await inFight(p, 'intro'); check(new URL(p.url()).pathname === '/versus', 'one tap on Play starts a fight');
+    await p.goto(run.url); await at(p, 'character-gilbertito').click(); await at(p, 'menu-change').click();
+    await at(p, 'character-trol').click(); await at(p, 'level-easy').click(); await shot(p, 'menu-rival'); await at(p, 'wizard-next').click();
     await at(p, 'stage-volcano').click(); await sleep(200); await shot(p, 'menu-stage');
-    await at(p, 'wizard-start').click(); await at(p, 'fight-cpu').waitFor();
-    await at(p, 'cpu-level').click(); check(await at(p, 'cpu-level').getAttribute('data-level') === 'hard', 'the difficulty is chosen in the room'); await sleep(300); await shot(p, 'lobby-alone');
+    await at(p, 'wizard-start').click(); await inFight(p, 'intro');
+    await p.goto(run.url); await at(p, 'menu-play').click(); await inFight(p, 'intro');
+    const last = await fight(p); check(last?.p[0].c === 'gilbertito' && last.p[1].c === 'trol', 'and Play goes on with the last choice');
+    await p.goto(run.url); await at(p, 'menu-duel').click(); await at(p, 'fight-cpu').waitFor();
+    await at(p, 'cpu-level').click(); check(await at(p, 'cpu-level').getAttribute('data-level') === 'normal', 'the difficulty is chosen in the room'); await sleep(300); await shot(p, 'lobby-alone');
     await at(p, 'fight-cpu').click(); await inFight(p, 'intro');
     const s = await fight(p);
-    check(s?.p[0].c === 'gilbertito' && s.p[1].c === 'gilbertito', 'the chosen fighters are in the ring');
+    check(s?.p[0].c === 'gilbertito' && s.p[1].c === 'trol', 'the chosen fighters are in the ring');
     await p.goto(`${run.url}/moves`); await at(p, 'move-table').waitFor(); await shot(p, 'moves');
     check(await at(p, 'move-table').locator('tbody tr').count() > 30, 'the move list has every move');
     await p.goto(`${run.url}/how-to-play`); await at(p, 'how').waitFor(); await shot(p, 'how');
     const small = await run.page('phone', portrait);
     await small.goto(run.url); await at(small, 'menu-duel').waitFor(); await sleep(300); await shot(small, 'phone-menu');
-    await at(small, 'menu-duel').click(); await at(small, 'wizard-next').click(); await sleep(200); await shot(small, 'phone-stage');
-    await at(small, 'wizard-start').click(); await at(small, 'fight-cpu').waitFor(); await sleep(400); await shot(small, 'phone-lobby-alone');
+    const box = (await at(small, 'menu-play').boundingBox())!; check(box.y + box.height < 844 / 2, 'Play is at the top on a phone');
+    await at(small, 'menu-change').click(); await at(small, 'wizard-next').click(); await sleep(200); await shot(small, 'phone-stage'); await small.goto(run.url);
+    await at(small, 'menu-duel').click(); await at(small, 'fight-cpu').waitFor(); await sleep(400); await shot(small, 'phone-lobby-alone');
     await small.setViewportSize({ width: 844, height: 390 }); await sleep(400); await shot(small, 'phone-lobby-alone-wide'); await small.setViewportSize({ width: 390, height: 844 });
     await at(small, 'cancel').click(); await small.locator('ion-toast').getByRole('button').last().click(); await at(small, 'menu-duel').waitFor();
     await small.goto(`${run.url}/moves`); await at(small, 'move-table').waitFor(); await shot(small, 'phone-moves');
@@ -131,7 +137,7 @@ try {
 
   if (scenario === 'online') {
     const a = await run.page('P1', {}, { name: 'Ana', character: 'gael', quality: 'low' });
-    await a.goto(run.url); await at(a, 'menu-duel').click(); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
+    await a.goto(run.url); await at(a, 'menu-duel').click();
     await at(a, 'invite-code').waitFor(); await sleep(400); await shot(a, 'online-lobby');
     // Alone, against the computer, until somebody comes. A reload keeps the room.
     await at(a, 'fight-cpu').click(); await inFight(a, 'intro'); await a.reload(); await inFight(a, 'intro');
@@ -169,7 +175,7 @@ try {
   }
 
   if (scenario === 'brawl') {
-    const open = async (p: Page, size: number) => { await p.goto(run.url); await at(p, 'menu-brawl').click(); await at(p, 'wizard-next').click(); await at(p, `size-${size}`).click(); await at(p, 'level-hard').click(); };
+    const open = async (p: Page, size: number) => { await p.goto(run.url); await at(p, 'menu-brawl').click(); await at(p, `size-${size}`).click(); await at(p, 'level-hard').click(); };
     const a = await run.page('P1', {}, { name: 'Ana', character: 'gael', quality: 'low' });
     await open(a, 2); await shot(a, 'brawl-size'); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
     const code = await at(a, 'invite-code').innerText();
@@ -261,7 +267,7 @@ try {
     await at(a, 'skin-surprise').click(); check((await saved(a)).skins.length === 1, 'trying something else saves nothing');
     await a.reload(); await ready(a); check(await at(a, 'skin-chip').count() === 2, 'it is still there after a reload');
     // Each browser draws the skin of the other.
-    await a.goto(run.url); await at(a, 'menu-duel').click(); await at(a, 'wizard-next').click(); await at(a, 'wizard-start').click();
+    await a.goto(run.url); await at(a, 'menu-duel').click();
     const code = (await at(a, 'invite-code').innerText()).replace(/\W/g, '');
     const theirs = '2fb344-23262d-camo-mohawk-e5383b';
     const b = await run.page('rival', {}, { character: 'gilbertito', volume: 0, skin: theirs, skins: [theirs] });

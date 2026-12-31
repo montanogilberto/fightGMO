@@ -8,16 +8,18 @@ import { settings, updateSettings } from '../../../utils/settings';
 import { useStore } from '../../../utils/store';
 import { useNotify } from '../../../utils/useNotify';
 
-export type Goal = 'duel' | 'training' | 'brawl';
-type Step = 'character' | 'rival' | 'size' | 'stage';
-/** What is decided before a fight, one screen each. In a duel, the rival is whoever comes, or the computer meanwhile. */
-export const stepsOf = (goal: Goal): readonly Step[] => (goal === 'duel' ? ['character', 'stage'] : goal === 'brawl' ? ['character', 'size', 'stage'] : ['character', 'rival', 'stage']);
+/** `versus`: against the computer. `duel`: a room to challenge somebody. */
+export type Goal = 'versus' | 'duel' | 'training' | 'brawl';
+type Step = 'rival' | 'size' | 'stage';
+/** What may be decided before a fight, one screen each. The fighter is chosen in the main menu, once for every mode, and the stage of a duel in its room. */
+export const stepsOf = (goal: Goal): readonly Step[] => (goal === 'brawl' ? ['size', 'stage'] : ['rival', 'stage']);
 
 export function useMenu() {
   const t = useT();
   const router = useIonRouter();
   const notify = useNotify();
-  const [busy, setBusy] = useState(false);
+  /** What is being opened. */
+  const [busy, setBusy] = useState<Goal | null>(null);
   /** null = the main menu. */
   const [wizard, setWizard] = useState<{ goal: Goal; step: number } | null>(null);
   const values = useStore(settings);
@@ -31,20 +33,17 @@ export function useMenu() {
     if (!session.active) void session.restore().finally(() => setRestoring(false));
   });
 
-  const play = async () => {
-    if (busy || restoring || !wizard) return;
+  /** Straight in, with what was chosen last. */
+  const enter = async (goal: Goal) => {
+    if (busy || restoring) return;
     updateSettings({ character });
-    if (wizard.goal === 'training') { router.push('/training'); return; }
-    const brawl = wizard.goal === 'brawl';
-    setBusy(true);
-    try { await session.join(await createRoom({ name: values.name.trim(), character, skin: values.skin, stage: values.stage, ...(brawl && { size: values.size, level: values.level }) })); } catch (e) {
-      notify.error(e);
-      // Without a room nobody can join, but the computer is always there.
-      if (!brawl) router.push('/versus');
-    } finally { setBusy(false); }
+    if (goal === 'training' || goal === 'versus') { router.push(`/${goal}`); return; }
+    const brawl = goal === 'brawl';
+    setBusy(goal);
+    try { await session.join(await createRoom({ name: values.name.trim(), character, skin: values.skin, stage: values.stage, ...(brawl && { size: values.size, level: values.level }) })); } catch (e) { notify.error(e); } finally { setBusy(null); }
   };
   return {
-    t, busy, restoring, wizard, play, character, rival: values.rival, level: values.level, stage: values.stage, size: values.size,
+    t, busy, restoring, wizard, enter, lang: values.lang, character, rival: values.rival, level: values.level, stage: values.stage, size: values.size,
     setSize: (size: TeamSize) => updateSettings({ size }),
     setCharacter: (c: CharacterId) => updateSettings({ character: c }), setRival: (rival: CharacterId) => updateSettings({ rival }),
     setLevel: (level: CpuLevel) => updateSettings({ level }), setStage: (stage: StageId) => updateSettings({ stage }),
