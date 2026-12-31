@@ -1,6 +1,7 @@
 import { IonButton, IonContent, IonIcon, IonPage } from '@ionic/react';
 import { barbell, book, colorPalette, flash, gameController } from 'ionicons/icons';
 import { FullscreenButton } from '../../../components/FullscreenButton';
+import { HomeButton } from '../../../components/HomeButton';
 import { Loader } from '../../../components/Loader';
 import { useMenu } from './MenuLogic';
 import { MenuWizard } from './MenuWizard';
@@ -12,6 +13,7 @@ export function MenuView() {
     <IonPage>
       <IonContent className="arena">
         {!vm.wizard && <FullscreenButton slot="fixed" />}
+        {!vm.wizard && !vm.restoring && <HomeButton slot="fixed" className="menu-home" fill="outline" disabled={vm.busy} />}
         {vm.wizard && !vm.restoring ? <div className="screen"><MenuWizard vm={vm} wizard={vm.wizard} /></div> : <div className="screen menu">
           <header>
             <h1 className="logo"><span>fight</span>GMO</h1>

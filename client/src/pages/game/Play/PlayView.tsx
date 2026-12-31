@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { BusyButton } from '../../../components/BusyButton';
 import { ConnectionBadge } from '../../../components/ConnectionBadge';
 import { FullscreenButton } from '../../../components/FullscreenButton';
+import { HomeButton } from '../../../components/HomeButton';
 import { Loader } from '../../../components/Loader';
 import { MoveTable } from '../../../components/MoveTable';
 import { SceneView } from '../../../components/SceneView';
@@ -127,7 +128,10 @@ function Pause({ vm }: { vm: PlayVM }) {
           <BusyButton expand="block" size="large" icon={play} onClick={() => vm.pause(false)} testId="resume">{t('resume')}</BusyButton>
           <BusyButton expand="block" fill="outline" icon={refresh} onClick={vm.again}>{t('restart')}</BusyButton>
           <BusyButton expand="block" fill="outline" onClick={() => setMoves(true)}>{t('moves')}</BusyButton>
-          <BusyButton expand="block" fill="outline" onClick={vm.leave} testId="to-menu">{t(vm.exitLabel)}</BusyButton>
+          <div className="exits">
+            <BusyButton expand="block" fill="outline" onClick={vm.leave} testId="to-menu">{t(vm.exitLabel)}</BusyButton>
+            <HomeButton expand="block" fill="outline" onPress={vm.askHome} />
+          </div>
           <p className="muted keys">{t('keys')}</p>
         </>}
       </div>
@@ -153,7 +157,10 @@ function Result({ vm }: { vm: PlayVM }) {
         {!alone && <BusyButton expand="block" size="large" icon={refresh} busy={waiting} disabled={vm.leaving} onClick={vm.again} testId="again">{t(waiting ? (vm.brawl ? 'waitOthers' : 'waitRematch') : vm.chapter ? 'retry' : 'again')}</BusyButton>}
         {vm.canEase && <BusyButton expand="block" fill="outline" onClick={vm.ease} testId="easier">{t('easier')}</BusyButton>}
         {vm.online && <BusyButton expand="block" size={alone ? 'large' : 'default'} fill={alone ? 'solid' : 'outline'} disabled={vm.leaving} onClick={vm.toLobby} testId="to-lobby">{t('toLobby')}</BusyButton>}
-        <BusyButton expand="block" fill="outline" busy={vm.leaving} onClick={vm.leave} testId="to-menu">{t(vm.exitLabel)}</BusyButton>
+        <div className="exits">
+          <BusyButton expand="block" fill="outline" busy={vm.leaving} onClick={vm.leave} testId="to-menu">{t(vm.exitLabel)}</BusyButton>
+          <HomeButton expand="block" fill="outline" disabled={vm.leaving} onPress={vm.askHome} />
+        </div>
       </div>
     </div>
   );
@@ -189,6 +196,7 @@ export function PlayView({ mode }: { mode: PlayMode }) {
             <TouchControls vm={vm} />
             <div className="tools" onMouseDown={(e) => e.preventDefault()}>
               <IonButton fill="clear" color="light" aria-label={t(vm.online ? 'leave' : 'pause')} onClick={vm.askLeave} data-testid="exit"><IonIcon slot="icon-only" icon={vm.online ? exitOutline : pause} /></IonButton>
+              {vm.online && <HomeButton compact data-testid="exit-home" fill="clear" color="light" onPress={vm.askHome} />}
               {vm.online && !vm.brawl && <VoiceControl mate={vm.mate} compact active={vm.visible} disabled={vm.connection !== 'CONNECTED'} />}
             </div>
             <FullscreenButton />

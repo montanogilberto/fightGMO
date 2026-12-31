@@ -10,6 +10,7 @@ import { session } from '../../../net/GameSession';
 import { CHAPTERS, HEROES, STORY } from '../../../story';
 import type { Shot } from '../../../story/shots';
 import { choose, story, win } from '../../../story/progress';
+import { goHome } from '../../../utils/home';
 import { settings } from '../../../utils/settings';
 import { useStore } from '../../../utils/store';
 import { useNotify } from '../../../utils/useNotify';
@@ -230,6 +231,11 @@ export function usePlay(mode: PlayMode) {
     canEase: told && lost >= HARD_LUCK && level !== 'easy', ease: () => again(true),
     steer, press, leave, exitLabel, pause: setPaused,
     askLeave: () => { if (online) notify.confirm(brawl ? 'confirmLeaveBrawl' : 'confirmForfeit', leave); else setPaused(true); },
+    /** To the manuGames menu. Asks what the other exits ask; a room that waits for a rival would close too. */
+    askHome: () => {
+      const home = () => void goHome();
+      if (online && !over) notify.confirm(brawl ? 'confirmLeaveBrawl' : 'confirmForfeit', home); else if (inRoom) notify.confirm('confirmLeave', home); else home();
+    },
     again: () => again(),
     toLobby: () => session.send('lobby'),
     /** Training: what the rival does. The fight in progress goes on. */

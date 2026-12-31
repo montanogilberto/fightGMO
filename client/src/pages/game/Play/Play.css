@@ -80,6 +80,8 @@
 .cover-result { background: linear-gradient(90deg, transparent, #140b1099); place-items: center end; padding-right: max(14px, 6vw); animation: cover-in 0.4s 1.1s backwards; }
 @keyframes cover-in { from { opacity: 0; visibility: hidden; } }
 .final { margin-bottom: 10px !important; font-size: 34px; font-weight: 800; }
+.exits { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
+.exits ion-button { --padding-start: 8px; --padding-end: 8px; white-space: normal; }
 .keys { margin-top: 12px !important; font-size: 13px; line-height: 1.5; }
 .lab-options { display: grid; gap: 8px; margin-bottom: 14px; }
 .lab-options ion-segment-button { text-transform: none; min-width: 0; --padding-start: 4px; --padding-end: 4px; }

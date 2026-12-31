@@ -109,3 +109,5 @@ Con el juego compilado, `npx tsx e2e/run.ts <menus|versus|training|story|online|
 ## Publicar
 
 `docker build -t fightgmo .` deja cliente y servidor en un solo contenedor. Necesita WebSockets y **una sola instancia**: las salas viven en memoria. Las variables están en [`.env.example`](.env.example); en producción define al menos `PUBLIC_URL` y `TRUST_PROXY`. La voz pide `https`.
+
+Los botones **Inicio** (menú principal, pausa, pelea en línea y resultado) regresan al menú de juegos [manuGames](https://github.com/montanogilberto/manuGames) en la misma pestaña. La dirección es `VITE_HOME_URL`, que se lee **al compilar el cliente** (`VITE_HOME_URL=https://... npm run build`), no al arrancar el servidor. Si falta, es `https://manugames.azurewebsites.net`, o `http://localhost:5194` con `npm run dev`. Nunca se le agregan códigos de sala ni datos de quien juega.
